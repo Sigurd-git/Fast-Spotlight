@@ -62,6 +62,8 @@ enum L10n {
         "hint.copyResult": ("复制", "Copy"),
         "search.failed": ("搜索暂时未完成，请重试。", "Search could not finish. Please try again."),
         "search.actionFailed": ("无法操作这个结果，请重新搜索后重试。", "This result is no longer available. Search again and try once more."),
+        "search.openFailed": ("Oil Spotlight 有 1 项未能打开", "Oil Spotlight couldn’t open one item"),
+        "search.openFailedCount": ("Oil Spotlight 有 %@ 项未能打开", "Oil Spotlight couldn’t open %@ items"),
         "capture.history.retry": ("重试读取历史", "Retry Reading History"),
         "capture.shortcut.reset": ("恢复默认", "Restore Default"),
         "capture.shortcut.inactive": ("未注册，请从搜索或菜单栏截图", "None; capture from search or the menu bar"),

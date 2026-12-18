@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import XCTest
 @testable import OilFindApp
 @testable import OilFindCore
@@ -199,11 +200,24 @@ final class LauncherRebaseTests: XCTestCase {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: directory) }
         let app = LauncherApp(name: "Synthetic App", path: directory.path)
-        let controller = SearchViewController(snapshot: true)
+        let suite = "LauncherRebaseTests-" + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        let requestedAt = Date(timeIntervalSince1970: 1234)
+        let controller = SearchViewController(snapshot: true, preferences: defaults, clock: { requestedAt })
+        defer { controller.applications.stop(); defaults.removePersistentDomain(forName: suite) }
         controller.applications.prepareSnapshot([app])
         try controller.prepareLauncherSnapshot(SearchSnapshot(raw: "Synthetic", scope: .apps, leading: [.app(app)]))
-        var opened: [URL] = [], hidden = 0
-        controller.openApplication = { opened.append($0); return true }
+        let submitted = expectation(description: "App submitted off the main thread")
+        let reply = DispatchSemaphore(value: 0)
+        defer { reply.signal() }
+        var hidden = 0
+        controller.openApplication = { url, finish in
+            XCTAssertFalse(Thread.isMainThread)
+            XCTAssertEqual(url.path, app.path)
+            submitted.fulfill()
+            XCTAssertEqual(reply.wait(timeout: .now() + 3), .success)
+            finish(true)
+        }
         controller.hidePanel = { hidden += 1 }
         let enter = try XCTUnwrap(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0,
                                                   windowNumber: 0, context: nil, characters: "\r", charactersIgnoringModifiers: "\r", isARepeat: false, keyCode: 36))
@@ -211,13 +225,62 @@ final class LauncherRebaseTests: XCTestCase {
         // The displayed path still exists after the catalog withdraws it.
         controller.applications.prepareSnapshot([])
         XCTAssertTrue(controller.handleKey(enter))
-        XCTAssertTrue(opened.isEmpty)
         XCTAssertEqual(hidden, 0)
 
         controller.applications.prepareSnapshot([app])
+        let recorded = expectation(description: "Successful launch recorded")
+        let subscription = controller.applications.$revision.dropFirst().sink { _ in recorded.fulfill() }
+        defer { subscription.cancel() }
         XCTAssertTrue(controller.handleKey(enter))
-        XCTAssertEqual(opened.map(\.path), [directory.path])
-        XCTAssertEqual(hidden, 1)
+        XCTAssertEqual(hidden, 1, "The panel must start hiding before the workspace replies")
+        wait(for: [submitted], timeout: 3)
+        XCTAssertNil(controller.applications.apps.first?.lastLaunched)
+        controller.panelWillShow()
+        reply.signal()
+        wait(for: [recorded], timeout: 3)
+        XCTAssertEqual(controller.applications.apps.first?.lastLaunched, requestedAt)
+        XCTAssertEqual(hidden, 1, "A late reply must not dismiss a reopened panel")
+    }
+
+    func testFailedApplicationOpenShowsAPassiveNoticeWithoutRecordingSuccess() throws {
+        _ = NSApplication.shared
+        let app = LauncherApp(name: "Synthetic", path: FileManager.default.temporaryDirectory.path)
+        let panel = SearchPanel(snapshot: true)
+        defer { panel.openFailureNotice?.orderOut(nil); panel.close() }
+        let controller = panel.searchController
+        controller.applications.prepareSnapshot([app])
+        try controller.prepareLauncherSnapshot(SearchSnapshot(raw: "Synthetic", scope: .apps, leading: [.app(app)]))
+        controller.openApplication = { _, finish in finish(false) }
+        let failed = expectation(description: "Failed launch reported on main")
+        let report = controller.onOpenFailure
+        controller.onOpenFailure = { count in
+            XCTAssertTrue(Thread.isMainThread)
+            XCTAssertEqual(count, 1)
+            let previousKeyWindow = NSApp.keyWindow
+            report(count)
+            XCTAssertTrue(NSApp.keyWindow === previousKeyWindow)
+            failed.fulfill()
+        }
+        panel.makeKeyAndOrderFront(nil)
+        controller.results.onOpen?()
+        XCTAssertFalse(panel.isVisible)
+        let destination = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 200, height: 100), styleMask: .titled, backing: .buffered, defer: false)
+        destination.isReleasedWhenClosed = false
+        defer { destination.close() }
+        destination.makeKeyAndOrderFront(nil)
+        wait(for: [failed], timeout: 3)
+        let notice = try XCTUnwrap(panel.openFailureNotice)
+        XCTAssertTrue(notice.isVisible)
+        let message = try XCTUnwrap(notice.contentView?.subviews.compactMap { $0 as? NSTextField }.first)
+        XCTAssertEqual(message.stringValue, L10n.text("search.openFailed"))
+        XCTAssertGreaterThanOrEqual(message.bounds.width + 1, message.intrinsicContentSize.width)
+        XCTAssertFalse(notice.isKeyWindow)
+        XCTAssertFalse(notice.canBecomeKey)
+        XCTAssertFalse(notice.canBecomeMain)
+        XCTAssertTrue(notice.styleMask.contains(.nonactivatingPanel))
+        XCTAssertTrue(notice.ignoresMouseEvents)
+        XCTAssertFalse(panel.isVisible)
+        XCTAssertNil(controller.applications.apps.first?.lastLaunched)
     }
 
     private final class Provider: SupplementarySearchProvider {

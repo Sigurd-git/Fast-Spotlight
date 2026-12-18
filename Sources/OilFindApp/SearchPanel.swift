@@ -1,5 +1,6 @@
 import AppKit
 import QuartzCore
+import OilFindCore
 
 final class PanelSurface: FlippedView {
     private let effect = NSVisualEffectView()
@@ -46,7 +47,7 @@ private final class SurfaceTint: NSView {
 }
 
 enum PanelSource: String {
-    case hotkey, menu, reopen, welcome, settings, indexing, interaction
+    case hotkey, menu, reopen, welcome, settings, indexing, interaction, openResult
 }
 
 // NSWindow has no public presentation layer. NSAnimation keeps alphaValue at the
@@ -71,12 +72,18 @@ private final class WindowFade: NSAnimation, NSAnimationDelegate {
     func animationDidEnd(_ animation: NSAnimation) { window?.alphaValue = endAlpha; completion?() }
 }
 
+private final class OpenFailureNotice: NSPanel {
+    override var canBecomeKey: Bool { false }
+    override var canBecomeMain: Bool { false }
+}
+
 final class SearchPanel: NSPanel {
     let searchController: SearchViewController
     private(set) var hiding = false
     private var animationGeneration = 0
     private var fade: WindowFade?
     private var hideCompletions: [() -> Void] = []
+    private(set) var openFailureNotice: NSPanel?
     override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { false }
     init(snapshot: Bool = false) {
@@ -87,6 +94,7 @@ final class SearchPanel: NSPanel {
         isReleasedWhenClosed = false
         contentViewController = searchController; delegate = searchController
         searchController.hidePanel = { [weak self] in self?.hide(source: .interaction) }
+        searchController.onOpenFailure = { [weak self] count in self?.showOpenFailure(count) }
         if let layer = contentView?.layer {
             let frame = layer.frame; layer.anchorPoint = CGPoint(x: 0.5, y: 0.5); layer.frame = frame
         }
@@ -96,6 +104,7 @@ final class SearchPanel: NSPanel {
         if isVisible && isKeyWindow && !hiding { hide(source: source) } else { show(source: source) }
     }
     func show(source: PanelSource = .interaction) {
+        openFailureNotice?.orderOut(nil); openFailureNotice = nil
         hideCompletions.removeAll()
         if !isVisible || hiding { searchController.pasteController.captureTarget() }
         let cold = !isVisible
@@ -122,6 +131,29 @@ final class SearchPanel: NSPanel {
         fade = WindowFade(window: self, target: 1, duration: Theme.Motion.reduced ? Theme.Motion.reducedFade : Theme.Motion.panelInFade, curve: .easeOut)
         fade?.start()
     }
+    private func showOpenFailure(_ count: Int) {
+        guard let frame = (screen ?? NSScreen.main)?.visibleFrame else { NSSound.beep(); return }
+        let label = Theme.label(13, .medium, .labelColor)
+        label.stringValue = count == 1 ? L10n.text("search.openFailed") : L10n.text("search.openFailedCount", Presentation.countText(count))
+        label.sizeToFit()
+        let width = min(frame.width - 32, label.frame.width + 36)
+        let rect = NSRect(x: (frame.midX - width / 2).rounded(), y: frame.minY + 48, width: width, height: label.frame.height + 24)
+        let notice = OpenFailureNotice(contentRect: rect, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        notice.level = .floating; notice.hidesOnDeactivate = false; notice.ignoresMouseEvents = true
+        notice.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
+        notice.isOpaque = false; notice.backgroundColor = .clear
+        let surface = NSVisualEffectView(frame: NSRect(origin: .zero, size: rect.size))
+        surface.material = .popover; surface.state = .active; surface.wantsLayer = true
+        surface.layer?.cornerRadius = 12; surface.layer?.masksToBounds = true
+        label.frame = surface.bounds.insetBy(dx: 18, dy: 12)
+        surface.addSubview(label); notice.contentView = surface
+        openFailureNotice?.orderOut(nil); openFailureNotice = notice
+        notice.orderFrontRegardless()
+        DispatchQueue.main.asyncAfter(deadline: .now() + Theme.Motion.toastStay) { [weak self, weak notice] in
+            guard let self, let notice, self.openFailureNotice === notice else { return }
+            notice.orderOut(nil); self.openFailureNotice = nil
+        }
+    }
     func hide(source: PanelSource = .interaction, completion: (() -> Void)? = nil) {
         guard isVisible else { completion?(); return }
         if let completion { hideCompletions.append(completion) }
@@ -129,17 +161,21 @@ final class SearchPanel: NSPanel {
         AppLog.logger.info("panel hide source=\(source.rawValue, privacy: .public)")
         animationGeneration += 1; let token = animationGeneration
         hiding = true; fade?.stop(); searchController.results.cancelPress()
-        if let layer = contentView?.layer {
-            let target = CATransform3DMakeScale(Theme.Motion.panelOutScale, Theme.Motion.panelOutScale, 1)
-            Theme.Motion.animate(layer, "transform", to: NSValue(caTransform3D: Theme.Motion.reduced ? CATransform3DIdentity : target), using: Theme.Motion.reduced ? nil : Theme.Motion.basic(Theme.Motion.panelOut, .easeIn))
-        }
-        fade = WindowFade(window: self, target: 0, duration: Theme.Motion.reduced ? Theme.Motion.reducedFade : Theme.Motion.panelOut, curve: .easeIn) { [weak self] in
+        let finish = { [weak self] in
             guard let self, self.hiding, self.animationGeneration == token else { return }
             self.searchController.panelWillHide()
             self.orderOut(nil); self.searchController.panelDidHide(); self.hiding = false
             let callbacks = self.hideCompletions; self.hideCompletions.removeAll()
             callbacks.forEach { $0() }
         }
+        // Release keyboard focus now, even if the target is already running.
+        if source == .openResult { finish(); return }
+        if let layer = contentView?.layer {
+            let target = CATransform3DMakeScale(Theme.Motion.panelOutScale, Theme.Motion.panelOutScale, 1)
+            Theme.Motion.animate(layer, "transform", to: NSValue(caTransform3D: Theme.Motion.reduced ? CATransform3DIdentity : target), using: Theme.Motion.reduced ? nil : Theme.Motion.basic(Theme.Motion.panelOut, .easeIn))
+        }
+        fade = WindowFade(window: self, target: 0, duration: Theme.Motion.reduced ? Theme.Motion.reducedFade : Theme.Motion.panelOut,
+                          curve: .easeIn, completion: finish)
         fade?.start()
     }
     override func keyDown(with event: NSEvent) {

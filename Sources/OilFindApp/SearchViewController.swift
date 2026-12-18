@@ -28,7 +28,18 @@ final class SearchViewController: NSViewController, NSWindowDelegate, NSMenuDele
     let clipboard: ClipboardHistory
     let pasteController: ClipboardPasteController
     let currencyRates: CurrencyRateProvider
-    var openApplication: (URL) -> Bool = { NSWorkspace.shared.open($0) }
+    var openApplication: ResultOpenRequest.Submit = { url, finish in
+        let configuration = NSWorkspace.OpenConfiguration()
+        configuration.promptsUserIfNeeded = false
+        NSWorkspace.shared.openApplication(at: url, configuration: configuration) { _, error in finish(error == nil) }
+    }
+    var openURL: ResultOpenRequest.Submit = { url, finish in
+        let configuration = NSWorkspace.OpenConfiguration()
+        configuration.promptsUserIfNeeded = false
+        NSWorkspace.shared.open(url, configuration: configuration) { _, error in finish(error == nil) }
+    }
+    var onOpenFailure: (Int) -> Void = { _ in NSSound.beep() }
+    private var openGeneration = 0
     private let coordinator = SearchCoordinator()
     private var subscriptions: Set<AnyCancellable> = []
     private var userNavigated = false, preserveFirstSelection = false
@@ -43,7 +54,6 @@ final class SearchViewController: NSViewController, NSWindowDelegate, NSMenuDele
     private var menuTracking = false, dragging = false
     private var trashing: Set<URL> = []
     var pasteboard: NSPasteboard = .general
-    var openURL: (URL) -> Bool = { NSWorkspace.shared.open($0) }
     var recycleItems: ([URL], @escaping ([URL: URL], Error?) -> Void) -> Void = { urls, completion in
         NSWorkspace.shared.recycle(urls, completionHandler: completion)
     }
@@ -99,9 +109,12 @@ final class SearchViewController: NSViewController, NSWindowDelegate, NSMenuDele
         else { coordinator.refreshAdditional(additionalSearchProvider, sources: searchSources) }
     }
     var additionalSources: (() -> [SearchSource])?
+    private var startupSource: SearchSource? {
+        manager?.store.map { SearchSource(id: "startup", displayName: "", isOnline: true, store: $0) }
+    }
     private var searchSources: [SearchSource] {
-        let primary = manager?.store.map { SearchSource(id: "startup", displayName: "", isOnline: true, store: $0) }
-        return primary.map { [$0] + (additionalSources?() ?? []) } ?? (additionalSources?() ?? [])
+        let others = additionalSources?() ?? []
+        return startupSource.map { [$0] + others } ?? others
     }
     func sourcesChanged() {
         refreshAdditionalFilter()
@@ -146,7 +159,7 @@ final class SearchViewController: NSViewController, NSWindowDelegate, NSMenuDele
         self.preferences = preferences
         self.recentQueries = RecentQueries(defaults: preferences)
         self.clock = clock
-        applications = ApplicationCatalog(snapshot: snapshot)
+        applications = ApplicationCatalog(snapshot: snapshot, defaults: preferences)
         self.clipboard = clipboard ?? ClipboardHistory(snapshot: snapshot)
         self.pasteController = pasteController ?? ClipboardPasteController(snapshot: snapshot)
         self.currencyRates = currencyRates ?? CurrencyRateProvider(snapshot: snapshot)
@@ -180,7 +193,10 @@ final class SearchViewController: NSViewController, NSWindowDelegate, NSMenuDele
             }
         }
         results.onSnapshotApplied = { [weak self] found in self?.snapshotDidChange(found) }
-        applications.$revision.dropFirst().receive(on: RunLoop.main).sink { [weak self] _ in self?.refreshSources() }.store(in: &subscriptions)
+        applications.$revision.dropFirst().receive(on: RunLoop.main).sink { [weak self] _ in
+            guard let self, self.view.window?.isVisible == true, (self.view.window as? SearchPanel)?.hiding != true else { return }
+            self.refreshSources()
+        }.store(in: &subscriptions)
         clipboard.$entries.dropFirst().receive(on: RunLoop.main).sink { [weak self] _ in
             self?.refreshClipboardResults()
         }.store(in: &subscriptions)
@@ -212,7 +228,13 @@ final class SearchViewController: NSViewController, NSWindowDelegate, NSMenuDele
             self?.menuTracking = tracking
             if !tracking { self?.hideIfInactive() }
         }
-        if !snapshot { results.currentSource = { [weak self] id in self?.searchSources.first { $0.id == id } } }
+        if !snapshot {
+            results.currentSource = { [weak self] id in
+                guard let self else { return nil }
+                if id == "startup", let primary = self.startupSource { return primary }
+                return self.additionalSources?().first { $0.id == id }
+            }
+        }
         results.onPointerSelection = { [weak self] in self?.setBrowsing(true) }
         results.onOpen = { [weak self] in self?.openSelected() }
         results.canPerformFileActions = { [weak self] in self?.resultIsCurrent == true && self?.stateView == nil }
@@ -306,6 +328,7 @@ final class SearchViewController: NSViewController, NSWindowDelegate, NSMenuDele
         }
     }
     func panelWillShow() {
+        openGeneration &+= 1
         let expired = hiddenAt.map { SearchQueryRetention.read(from: preferences).expired(hiddenAt: $0, now: clock()) } ?? false
         let resetScope = requestedScope != .all
         requestedScope = .all
@@ -576,15 +599,16 @@ final class SearchViewController: NSViewController, NSWindowDelegate, NSMenuDele
         return found.raw == searchField.text && found.scope == scopes.scope
     }
     private func isItemOnline(_ item: ResultItem) -> Bool {
-        let current = searchSources.first { $0.id == item.source.id }
-        guard item.source.isOnline && (snapshot || current?.isOnline == true) else { return false }
-        return snapshot || current?.store === item.source.store
+        guard item.source.isOnline else { return false }
+        guard let lookup = results.currentSource else { return snapshot }
+        guard let current = lookup(item.source.id) else { return false }
+        return current.isOnline && current.store === item.source.store
     }
-    private func onlineSelectedItems() -> [ResultItem] {
-        let items = results.selectedItems
+    private func onlineSelectedItems() -> [ResultItem] { onlineItems(results.selectedItems) }
+    private func onlineItems(_ items: [ResultItem]) -> [ResultItem] {
         guard !items.isEmpty else { return [] }
         let online = items.filter(isItemOnline)
-        if online.isEmpty, let offline = items.first(where: { !isItemOnline($0) }) {
+        if online.isEmpty, let offline = items.first {
             let current = searchSources.first { $0.id == offline.source.id }
             if !offline.source.isOnline || (!snapshot && current?.isOnline != true) {
                 footer.warning = true; footer.actionable = false
@@ -685,14 +709,14 @@ final class SearchViewController: NSViewController, NSWindowDelegate, NSMenuDele
         }
     }
     private func openSelected() {
-        guard stateView == nil, resultIsCurrent else { return }
-        if results.selectedCount == 1, let item = results.selectedAdditional { performAdditional(item, kind: .open); return }
-        if results.selectedCount == 1, let row = results.selectedLauncherRow {
+        guard stateView == nil, resultIsCurrent, (view.window as? SearchPanel)?.hiding != true else { return }
+        let files: [ResultItem]
+        if results.selectedCount == 1, let row = results.selectedLauncherRow ?? results.selectedAdditional.map(LauncherRow.additional) {
             switch row {
             case .app(let app):
-                guard applications.apps.contains(where: { $0.path == app.path }),
-                      FileManager.default.fileExists(atPath: app.path), openApplication(URL(fileURLWithPath: app.path)) else { NSSound.beep(); return }
-                applications.recordLaunch(app); hidePanel?(); return
+                guard applications.contains(app) else { footer.showMessage(L10n.text("search.actionFailed")); NSSound.beep(); return }
+                openPaths([app.path], application: app) { [weak self] _ in self?.applications.contains(app) == true }
+                return
             case .setting(let setting):
                 if SystemSettingsCatalog.open(setting) { hidePanel?() } else { NSSound.beep() }; return
             case .clipboard(let entry):
@@ -710,21 +734,32 @@ final class SearchViewController: NSViewController, NSWindowDelegate, NSMenuDele
                 if NSWorkspace.shared.open(url) { hidePanel?() } else { NSSound.beep() }; return
             case .enableClipboard: clipboard.setEnabled(true); startSearch(); return
             case .action(let action): onCaptureAction?(action); return
-            case .file, .additional: break
+            case .additional(let item): performAdditional(item, kind: .open); return
+            case .file(let item): files = [item]
             }
+        } else {
+            files = results.selectedItems
         }
-        guard stateView == nil, (view.window as? SearchPanel)?.hiding != true else { return }
-        let online = onlineSelectedItems()
+        let online = onlineItems(files)
         guard !online.isEmpty else { return }
-        let urls = online.map { URL(fileURLWithPath: $0.path) }.filter { FileManager.default.fileExists(atPath: $0.path) }
-        guard !urls.isEmpty else { NSSound.beep(); return }
-        results.pressOpen { [weak self] in
-            guard let self, self.resultIsCurrent, self.stateView == nil else { return }
-            let stillOnline = self.onlineSelectedItems().map { URL(fileURLWithPath: $0.path) }.filter { FileManager.default.fileExists(atPath: $0.path) }
-            guard urls == stillOnline else { return }
-            var opened = false
-            for url in stillOnline where self.openURL(url) { opened = true }
-            if opened { self.hidePanel?() } else { NSSound.beep() }
+        openPaths(online.map(\.path), skipped: files.count - online.count) { [weak self] index in
+            self?.isItemOnline(online[index]) == true
+        }
+    }
+    private func openPaths(_ paths: [String], application: LauncherApp? = nil, skipped: Int = 0,
+                           isCurrent: @escaping ResultOpenRequest.IsCurrent) {
+        let panel = view.window as? SearchPanel
+        guard panel?.isVisible != false else { return }
+        openGeneration &+= 1
+        let generation = openGeneration, requestedAt = clock()
+        let submit = application == nil ? openURL : openApplication
+        if let panel { panel.hide(source: .openResult) } else { hidePanel?() }
+        ResultOpenRequest.open(paths, isCurrent: isCurrent, using: submit) { [weak self] failed in
+            guard let self else { return }
+            let failures = failed + skipped
+            if failures == 0, let application { self.applications.recordLaunch(application, at: requestedAt) }
+            // A later invocation owns the panel, even if this launch took longer.
+            if failures > 0, self.openGeneration == generation { self.onOpenFailure(failures) }
         }
     }
     private func revealSelected() {

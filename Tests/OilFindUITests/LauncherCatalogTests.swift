@@ -124,11 +124,15 @@ final class LauncherCatalogTests: XCTestCase {
         catalog.prepareSnapshot([alpha, beta])
         XCTAssertEqual(catalog.search("").map(\.name), ["Alpha", "Beta"])
 
-        catalog.recordLaunch(beta)
+        let later = Date(timeIntervalSince1970: 200)
+        catalog.recordLaunch(beta, at: later)
+        catalog.recordLaunch(beta, at: Date(timeIntervalSince1970: 100))
 
         XCTAssertEqual(catalog.search("").map(\.name), ["Beta", "Alpha"])
+        XCTAssertEqual(catalog.apps.last?.lastLaunched, later)
+        catalog.stop() // Drain queued preference writes, as on application exit.
         let persisted = try XCTUnwrap(defaults.dictionary(forKey: "launcher.application.lastLaunched") as? [String: Date])
-        XCTAssertNotNil(persisted[beta.id])
+        XCTAssertEqual(persisted[beta.id], later)
         XCTAssertEqual(catalog.revision, 2)
     }
 

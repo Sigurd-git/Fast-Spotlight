@@ -45,6 +45,53 @@ final class LauncherPerformanceTests: XCTestCase {
         print("OILFIND_PERF \(label) repeats=\(samples.count) \(work) mean_ms=\(number(samples.reduce(0, +) / Double(samples.count))) p50_ms=\(number(percentile(0.5))) p95_ms=\(number(percentile(0.95))) min_ms=\(number(sorted[0])) max_ms=\(number(sorted[sorted.count - 1]))")
     }
 
+    func testReturnToPanelDismissalWithSlowOpener() throws {
+        _ = NSApplication.shared
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("OpenPerf-" + UUID().uuidString)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        try Data().write(to: root.appendingPathComponent("fixture.txt"))
+        let config = IndexConfig(rootPath: root.path, indexSystemDirs: true)
+        let store = IndexStore(scan: try XCTUnwrap(Scanner(config: config, threads: 1).run()), config: config)
+        let panel = SearchPanel(snapshot: true), app = LauncherApp(name: "Synthetic", path: root.path)
+        defer { panel.close() }
+        let controller = panel.searchController
+        controller.applications.prepareSnapshot([app])
+        // Exercise real key handling and orderOut, without launching other apps
+        // or changing launch history. Keep the slow operation out of CI.
+        let slowOpen: ResultOpenRequest.Submit = { _, finish in
+            XCTAssertFalse(Thread.isMainThread)
+            Thread.sleep(forTimeInterval: 0.020)
+            finish(false)
+        }
+        controller.openApplication = slowOpen
+        controller.openURL = slowOpen
+        let enter = try XCTUnwrap(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0,
+            windowNumber: panel.windowNumber, context: nil, characters: "\r", charactersIgnoringModifiers: "\r", isARepeat: false, keyCode: 36))
+        for scope in [SearchScope.apps, .files] {
+            if scope == .apps {
+                try controller.prepareLauncherSnapshot(SearchSnapshot(raw: "Synthetic", scope: scope, leading: [.app(app)]))
+            } else {
+                try controller.prepareSnapshot(state: "results", query: "fixture", options: .init(), store: store, selection: 0)
+            }
+            var samples: [Double] = []
+            for trial in 0...repetitions {
+                let done = expectation(description: "Synthetic opener completed")
+                controller.onOpenFailure = { count in XCTAssertEqual(count, 1); done.fulfill() }
+                panel.makeKeyAndOrderFront(nil)
+                panel.contentView?.layoutSubtreeIfNeeded()
+                XCTAssertTrue(panel.isVisible)
+                let measured = milliseconds { panel.performKeyEquivalent(with: enter) }
+                XCTAssertTrue(measured.value)
+                XCTAssertFalse(panel.isVisible)
+                if trial > 0 { samples.append(measured.elapsed) }
+                wait(for: [done], timeout: 3)
+            }
+            report("return_to_panel_dismissal", samples: samples,
+                   work: "scope=\(scope.rawValue) synthetic_opener_ms=20 includes_order_out=true measures_external_launch=false")
+        }
+    }
+
     private func compareSearchAndComposition(in store: IndexStore, query: String, scale: String) throws {
         let options = SearchOptions()
         let parsed = Query.parse(query, store: store)

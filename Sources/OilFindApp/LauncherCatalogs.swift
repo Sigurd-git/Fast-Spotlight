@@ -10,7 +10,7 @@ struct LauncherApp: Identifiable, Equatable {
     let path: String
     let bundleID: String?
     let aliases: [String]
-    let lastLaunched: Date?
+    var lastLaunched: Date?
 
     init(name: String, path: String, bundleID: String? = nil, aliases: [String] = [], lastLaunched: Date? = nil) {
         let canonical = URL(fileURLWithPath: path).standardizedFileURL.path
@@ -65,6 +65,8 @@ final class ApplicationCatalog: ObservableObject {
     private var stream: FSEventStreamRef?
     private var pendingRefresh: DispatchWorkItem?
     private var excluded: [String] = []
+    // Owned by the main thread alongside the published catalog.
+    private var positions: [String: Int] = [:]
     private var launched: [String: Date] = [:]
     private var stopped = true
     private let recencyKey = "launcher.application.lastLaunched"
@@ -130,13 +132,20 @@ final class ApplicationCatalog: ObservableObject {
         }.sorted { lhs, rhs in lhs.1 == rhs.1 ? recencyOrder(lhs.0, rhs.0) : lhs.1 < rhs.1 }.map(\.0)
     }
 
-    func recordLaunch(_ app: LauncherApp) {
-        let date = Date()
-        stateQueue.sync { launched[app.id] = date; defaults.set(launched, forKey: recencyKey) }
-        publish(apps.map { $0.id == app.id ? LauncherApp(name: $0.name, path: $0.path, bundleID: $0.bundleID, aliases: $0.aliases, lastLaunched: date) : $0 })
+    func contains(_ app: LauncherApp) -> Bool { positions[app.id] != nil }
+
+    func recordLaunch(_ app: LauncherApp, at date: Date = Date()) {
+        // Use request time: a slow launch can finish after a more recent one.
+        if let previous = launched[app.id], previous >= date { return }
+        launched[app.id] = date
+        let save = DispatchWorkItem { [defaults, launched, recencyKey] in defaults.set(launched, forKey: recencyKey) }
+        queue.async(execute: save)
+        guard let index = positions[app.id] else { return }
+        apps[index].lastLaunched = date
+        revision &+= 1
     }
 
-    func prepareSnapshot(_ apps: [LauncherApp]) { publish(Self.withSearchAliases(apps, launched: [:])) }
+    func prepareSnapshot(_ apps: [LauncherApp]) { publish(Self.withSearchAliases(apps)) }
 
     private func recencyOrder(_ lhs: LauncherApp, _ rhs: LauncherApp) -> Bool {
         switch (lhs.lastLaunched, rhs.lastLaunched) {
@@ -150,14 +159,24 @@ final class ApplicationCatalog: ObservableObject {
     private func refreshOnQueue() {
         let exclusions = stateQueue.sync { excluded }
         let found = Self.scan(excludedPaths: exclusions)
-        let recency = stateQueue.sync { launched }
-        publish(Self.withSearchAliases(found, launched: recency))
+        publish(Self.withSearchAliases(found))
     }
 
     private func publish(_ newApps: [LauncherApp]) {
+        var positions: [String: Int] = [:]
+        positions.reserveCapacity(newApps.count)
+        for index in newApps.indices { positions[newApps[index].id] = index }
         let update = { [weak self] in
             guard let self else { return }
-            self.apps = newApps
+            // Merge at publication so an in-flight scan cannot undo a launch.
+            var updated = newApps
+            if !self.snapshot {
+                for (id, date) in self.launched {
+                    if let index = positions[id] { updated[index].lastLaunched = date }
+                }
+            }
+            self.positions = positions
+            self.apps = updated
             self.revision &+= 1
         }
         if Thread.isMainThread { update() } else { DispatchQueue.main.async(execute: update) }
@@ -237,7 +256,7 @@ final class ApplicationCatalog: ObservableObject {
         return values.filter { seen.insert($0).inserted }
     }
 
-    private static func withSearchAliases(_ apps: [LauncherApp], launched: [String: Date]) -> [LauncherApp] {
+    private static func withSearchAliases(_ apps: [LauncherApp]) -> [LauncherApp] {
         apps.map { app in
             let name = app.name
             var aliases = Array(Set(app.aliases.compactMap(nonemptyName).filter { $0 != app.name }))
@@ -256,7 +275,7 @@ final class ApplicationCatalog: ObservableObject {
             }
             if let bundleID = app.bundleID { aliases.append(bundleID) }
             return LauncherApp(name: name, path: app.path, bundleID: app.bundleID,
-                               aliases: Array(Set(aliases)).sorted(), lastLaunched: launched[app.id] ?? app.lastLaunched)
+                               aliases: Array(Set(aliases)).sorted(), lastLaunched: app.lastLaunched)
         }
     }
 

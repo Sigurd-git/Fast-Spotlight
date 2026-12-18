@@ -96,7 +96,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             let mask = UInt32(clamping: defaults.integer(forKey: "hotKeyModifiers"))
             if self.actualKeyCode != wanted || self.actualModifiers != mask { self.retryHotKey() }
             if !self.capture.settings.recording && (self.captureHotKey == nil || self.captureCopyHotKey == nil) { self.retryCaptureHotKey() }
-            self.capture.settings.refreshPermission(self.capture.backend.hasPermission)
+            // Activating a search result should not query screen recording access.
+            if self.settingsController?.window?.isVisible == true {
+                self.capture.settings.refreshPermission(self.capture.backend.hasPermission)
+            }
         }
         panel.searchController.onSettings = { [weak self] in self?.showSettings() }
         panel.searchController.startSources()
@@ -303,6 +306,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             settingsController = SettingsWindowController(model: model, appExtension: appExtension, externalDrives: externalDrives)
         }
         if let section { settingsController?.model.section = section }
+        capture.settings.refreshPermission(capture.backend.hasPermission)
         settingsController?.present()
         updateShortcutStatus()
     }

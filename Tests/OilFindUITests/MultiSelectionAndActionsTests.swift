@@ -360,7 +360,7 @@ final class MultiSelectionAndActionsTests: XCTestCase {
     func testMultiSelectOpenInvokesAllSelectedFilesWithoutShortCircuit() throws {
         let (root, store, _) = try makeFixture(count: 5)
         defer { try? FileManager.default.removeItem(at: root) }
-        let (controller, panel, _) = try makeController(store: store)
+        let (controller, panel, table) = try makeController(store: store)
         defer { panel.close() }
 
         XCTAssertTrue(controller.handleKey(key(125, flags: .shift)))
@@ -368,17 +368,62 @@ final class MultiSelectionAndActionsTests: XCTestCase {
         let expected = controller.results.selectedItems.map { URL(fileURLWithPath: $0.path).standardizedFileURL }
         XCTAssertEqual(expected.count, 3)
 
-        var opened: [URL] = []
-        let done = expectation(description: "open all selected files")
-        controller.openURL = { url in
-            opened.append(url.standardizedFileURL)
-            return true
+        let submitted = expected.map { expectation(description: $0.lastPathComponent) }
+        let failed = expectation(description: "Report two failures once after opening every file")
+        controller.openURL = { url, finish in
+            XCTAssertFalse(Thread.isMainThread)
+            guard let index = expected.firstIndex(of: url.standardizedFileURL) else { XCTFail("Unexpected URL"); return }
+            submitted[index].fulfill()
+            finish(index == 0)
         }
-        controller.hidePanel = { done.fulfill() }
+        controller.onOpenFailure = { count in XCTAssertEqual(count, 2); failed.fulfill() }
 
-        XCTAssertTrue(controller.handleKey(key(36)))
-        wait(for: [done], timeout: 3)
-        XCTAssertEqual(opened, expected)
+        let menu = try XCTUnwrap(table.menu(for: mouse(.rightMouseDown, table: table, row: 1)))
+        let open = try XCTUnwrap(menu.items.first { $0.tag == 0 && $0.isEnabled })
+        XCTAssertTrue(NSApp.sendAction(try XCTUnwrap(open.action), to: open.target, from: open))
+        XCTAssertFalse(panel.isVisible, "Submitting files must not wait for a press or fade animation")
+        wait(for: submitted + [failed], timeout: 3, enforceOrder: true)
+        XCTAssertFalse(panel.isVisible)
+    }
+
+    func testOpenRechecksSourceIdentityBeforeEachSubmission() throws {
+        let (root, store, _) = try makeFixture(count: 2)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let (otherRoot, replacement, _) = try makeFixture(count: 1)
+        defer { try? FileManager.default.removeItem(at: otherRoot) }
+        let offline = SearchSource(id: "external", displayName: "Offline", isOnline: false, store: replacement)
+        let panel = SearchPanel(snapshot: true), controller = panel.searchController
+        defer { panel.close() }
+        try controller.prepareSnapshot(state: "results", query: "item", options: .init(), store: store,
+                                       selection: 0, additionalSources: [offline])
+        panel.makeKeyAndOrderFront(nil)
+        var current = store
+        controller.results.currentSource = { id in
+            if id == offline.id { return offline }
+            return SearchSource(id: id, displayName: "Disk", isOnline: true, store: current)
+        }
+        XCTAssertTrue(controller.handleKey(key(125, flags: .shift)))
+        XCTAssertTrue(controller.handleKey(key(125, flags: .shift)))
+        XCTAssertEqual(controller.results.selectedCount, 3)
+        let selected = controller.results.selectedItems.filter { $0.source.isOnline }.map(\.path)
+        XCTAssertEqual(selected.count, 2)
+        let first = expectation(description: "First file submitted")
+        let skipped = expectation(description: "One offline item and one invalidated item reported together")
+        let gate = DispatchSemaphore(value: 0)
+        defer { gate.signal() }
+        controller.openURL = { url, finish in
+            XCTAssertEqual(url.path, selected.first)
+            first.fulfill()
+            XCTAssertEqual(gate.wait(timeout: .now() + 3), .success)
+            finish(true)
+        }
+        controller.onOpenFailure = { count in XCTAssertEqual(count, 2); skipped.fulfill() }
+        XCTAssertTrue(panel.performKeyEquivalent(with: key(76, characters: "\r", windowNumber: panel.windowNumber)))
+        wait(for: [first], timeout: 3)
+        // Both old paths still exist, but the source now points at a different index.
+        current = replacement
+        gate.signal()
+        wait(for: [skipped], timeout: 3)
     }
 
     func testBrowsingAfterCmdACollapsesSearchSelectionForFileCopy() throws {
