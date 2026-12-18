@@ -1,6 +1,6 @@
 # Oil Spotlight
 
-[Download Oil Spotlight](https://github.com/Sigurd-git/oil-Spotlight/releases/latest) · [Release history](https://github.com/Sigurd-git/oil-Spotlight/releases) · [简体中文](./README.zh-CN.md)
+[Download Oil Spotlight](https://github.com/Sigurd-git/Fast-Spotlight/releases/latest) · [Release history](https://github.com/Sigurd-git/Fast-Spotlight/releases) · [简体中文](./README.zh-CN.md)
 
 Oil Spotlight is a free, open-source macOS launcher based on [Oil Find](https://github.com/oil-oil/oil-find). It brings files, apps, system settings, clipboard history, and supported local AI conversations into one search panel. This fork incorporates upstream changes and maintains its own versions and releases.
 
@@ -10,7 +10,7 @@ Oil Spotlight is a free, open-source macOS launcher based on [Oil Find](https://
 
 Oil Spotlight runs on an **Apple silicon Mac with macOS 14 or later**.
 
-1. Open a package from the fork's GitHub Releases and move the app to Applications. The published 1.8.3 ZIP contains `oil-spotlight.app`. [Latest download](https://github.com/Sigurd-git/oil-Spotlight/releases/latest)
+1. [Download the latest DMG](https://github.com/Sigurd-git/Fast-Spotlight/releases/latest), open it, and drag Oil Spotlight into Applications. Because the repository was renamed, users of 1.8.7 or earlier should quit the old version and update manually once.
 2. Open the app. Releases use the fork's self-signed certificate. If macOS blocks the first launch, go to **System Settings → Privacy & Security → Open Anyway**.
 3. Press **⌘Space** to search. When macOS Spotlight already holds the shortcut, Oil Spotlight tries **⇧⌘F**. Open Settings to change the shortcut or follow the link to macOS Spotlight shortcuts.
 
@@ -70,8 +70,8 @@ Try `wd` for 文档, `ext:pdf` for PDFs, `~/Desktop/ png` to search inside Deskt
 Use Xcode with the macOS 15.4 SDK or newer. The app is built in Swift 5 language mode and targets macOS 14.
 
 ```sh
-git clone https://github.com/Sigurd-git/oil-Spotlight.git
-cd oil-Spotlight
+git clone https://github.com/Sigurd-git/Fast-Spotlight.git
+cd Fast-Spotlight
 swift test
 scripts/build-app.sh
 ```
@@ -82,4 +82,4 @@ For package and signing details, see the [release guide](./docs/RELEASING.md). F
 
 ## Contributing and license
 
-Report Oil Spotlight issues and propose changes in the [fork's repository](https://github.com/Sigurd-git/oil-Spotlight/issues). The public code is licensed under [MIT](./LICENSE).
+Report Oil Spotlight issues and propose changes in the [fork's repository](https://github.com/Sigurd-git/Fast-Spotlight/issues). The public code is licensed under [MIT](./LICENSE).

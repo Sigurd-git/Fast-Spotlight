@@ -4,7 +4,7 @@ This directory retains the website source from upstream **Oil Find** and a local
 
 这里保留了上游 **Oil Find** 的网站源码及 **Oil Spotlight** 的本地演示。官方站点 `find.oiloil.org`、Oil Find Pro 购买和授权由上游项目维护。Oil Spotlight 只有一个免费开源版本，由本 fork 的 GitHub Releases 提供下载和更新。
 
-[Oil Spotlight Releases](https://github.com/Sigurd-git/oil-Spotlight/releases) · [Oil Find upstream repository / 上游仓库](https://github.com/oil-oil/oil-find) · [Oil Find official website / 上游官网](https://find.oiloil.org)
+[Oil Spotlight Releases](https://github.com/Sigurd-git/Fast-Spotlight/releases) · [Oil Find upstream repository / 上游仓库](https://github.com/oil-oil/oil-find) · [Oil Find official website / 上游官网](https://find.oiloil.org)
 
 ## Local development / 本地开发
 

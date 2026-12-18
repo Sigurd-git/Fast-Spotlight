@@ -89,8 +89,8 @@ describe.each(['zh', 'en'] as const)('rendered structured data (%s)', lang => {
     expect(schema['@context']).toBe('https://schema.org');
     const app = schema['@graph'].find((entity: { '@type': string }) => entity['@type'] === 'SoftwareApplication');
     expect(app).toMatchObject({ name: 'Oil Spotlight', operatingSystem: 'macOS 14+', applicationCategory: 'UtilitiesApplication',
-      url: 'https://github.com/Sigurd-git/oil-Spotlight',
-      downloadUrl: 'https://github.com/Sigurd-git/oil-Spotlight/releases', image: siteURL + '/assets/icon.png' });
+      url: 'https://github.com/Sigurd-git/Fast-Spotlight',
+      downloadUrl: 'https://github.com/Sigurd-git/Fast-Spotlight/releases', image: siteURL + '/assets/icon.png' });
     expect(app.offers).toMatchObject([
       { '@type': 'Offer', price: 0, priceCurrency: lang === 'zh' ? 'CNY' : 'USD' },
     ]);

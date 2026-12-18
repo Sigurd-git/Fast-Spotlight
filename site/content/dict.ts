@@ -93,7 +93,7 @@ interface LandingCopy {
   scopeOfflineNote: string;
 }
 
-export const GITHUB_URL = 'https://github.com/Sigurd-git/oil-Spotlight';
+export const GITHUB_URL = 'https://github.com/Sigurd-git/Fast-Spotlight';
 export const RELEASES_URL = GITHUB_URL + '/releases';
 export const UPSTREAM_REPOSITORY = 'https://github.com/oil-oil/oil-find';
 export const UPSTREAM_WEBSITE = 'https://find.oiloil.org';

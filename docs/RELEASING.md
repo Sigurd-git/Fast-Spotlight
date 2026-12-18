@@ -10,7 +10,7 @@
 
 ## 配置一次自签名证书
 
-在拥有 Sigurd-git/oil-Spotlight 仓库管理权限、已登录 GitHub CLI 的终端运行：
+在拥有 Sigurd-git/Fast-Spotlight 仓库管理权限、已登录 GitHub CLI 的终端运行：
 
     bash scripts/configure-release-signing.sh "$HOME/oil-spotlight-release-signing.p12"
 
@@ -27,4 +27,6 @@
 
 应用检查本仓库已公开的正式 Release，选出版本号最高的 fork 标签，再核对该标签的清单和安装包元数据。缺少资产、校验不一致、发布版本落后于本机以及系统版本不兼容分别有明确状态。实际安装前还会校验 DMG 的完整性和包内应用的代码签名，启动失败时恢复旧应用。
 
-从 1.8.4 起公开安装包采用 DMG。1.8.3 的更新器只能处理 ZIP，因此需要下载 DMG、退出 Oil Spotlight、将旧的 `oil-spotlight.app` 移出「应用程序」，再把 DMG 内的 `Oil Spotlight.app` 拖入「应用程序」。1.8.4 起可在应用内继续更新。1.8.3 的历史 Release 保留原来的 ZIP 和更新清单。
+从 1.8.4 起公开安装包采用 DMG。1.8.3 的历史 Release 保留原来的 ZIP 和更新清单。
+
+GitHub 仓库更名为 Sigurd-git/Fast-Spotlight，应用名和签名身份保持不变。1.8.7 及更早版本只接受原仓库地址，升级时请手动下载最新 DMG，退出 Oil Spotlight 后将 `Oil Spotlight.app` 拖入「应用程序」。若原应用名为 `oil-spotlight.app`，请先将它移出「应用程序」。从 1.8.8 起可以在应用内继续更新。

@@ -2,7 +2,7 @@ import Foundation
 
 public struct SpotlightRelease {
     public static let channel = "spotlight-fork"
-    public static let repository = "Sigurd-git/oil-Spotlight"
+    public static let repository = "Sigurd-git/Fast-Spotlight"
     public static let releasesURL = URL(string: "https://github.com/" + repository + "/releases")!
     static let releasesAPI = URL(string: "https://api.github.com/repos/" + repository + "/releases")!
     static let manifestName = "oil-spotlight-update.json"

@@ -23,7 +23,7 @@ concurrency:
 
 jobs:
   signing:
-    if: github.repository == 'Sigurd-git/oil-Spotlight'
+    if: github.repository == 'Sigurd-git/Fast-Spotlight'
     runs-on: ubuntu-latest
     outputs:
       fingerprint: ${{ steps.certificate.outputs.fingerprint }}

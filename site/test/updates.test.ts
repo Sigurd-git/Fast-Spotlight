@@ -84,7 +84,7 @@ describe('updates and release notes', () => {
       execFileSync(process.execPath, ['--experimental-strip-types', script, plist, archive, output], { stdio: 'pipe' });
       expect(JSON.parse(readFileSync(output, 'utf8'))).toMatchObject({
         version: release.version,
-        url: `https://github.com/Sigurd-git/oil-Spotlight/releases/download/spotlight-v${release.version}/oil-spotlight-${release.version}.dmg`,
+        url: `https://github.com/Sigurd-git/Fast-Spotlight/releases/download/spotlight-v${release.version}/oil-spotlight-${release.version}.dmg`,
         size: 12,
         sha256: createHash('sha256').update('fork archive').digest('hex'),
         notes: release.notes,

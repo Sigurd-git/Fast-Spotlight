@@ -34,7 +34,7 @@ const hash = createHash('sha256');
 for await (const chunk of createReadStream(archive)) hash.update(chunk);
 const manifest = {
   version, build,
-  url: spotlight ? `https://github.com/Sigurd-git/oil-Spotlight/releases/download/spotlight-v${version}/${archiveName}`
+  url: spotlight ? `https://github.com/Sigurd-git/Fast-Spotlight/releases/download/spotlight-v${version}/${archiveName}`
     : `https://find.oiloil.org/downloads/Oil-Find-${version}.zip`,
   size: (await stat(archive)).size, sha256: hash.digest('hex'),
   minimumSystemVersion, published: release.date, notes: release.notes,

@@ -10,7 +10,7 @@ import time
 from uuid import uuid4
 
 
-REPO = "Sigurd-git/oil-Spotlight"
+REPO = "Sigurd-git/Fast-Spotlight"
 RELEASES = f"repos/{REPO}/releases"
 METADATA = "oil-spotlight-update.json"
 TAG = re.compile(r"spotlight-v((?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*))")

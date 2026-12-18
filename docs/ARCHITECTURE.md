@@ -283,7 +283,7 @@ playground xcarchive dsym rtfd scptd lproj logicx band screenstudio pages number
 
 Oil Spotlight 独立维护版本和 build，发布说明来自 site/content/releases.ts。发布流程对最终 DMG 内自签名的应用做隔离启动检查，并以该 DMG 生成大小及 SHA-256 清单。DMG 和 oil-spotlight-update.json 随同一条 GitHub Release 发布，流程见 [版本与发布](RELEASING.md)。
 
-标记为 OilFindUpdateChannel=spotlight-fork 的发布应用只从 Sigurd-git/oil-Spotlight 的 GitHub Releases 检查更新。检查选择最高的公开正式 fork 标签，并逐项比对版本、资产路径、下载大小和 GitHub 记录的 SHA-256。只有匹配当前版本与 build 且可用的发布才显示已是最新。缺少资产、清单不一致、发布落后和系统不兼容分别处理。启动 30 秒后自动检查，随后每 24 小时检查一次。手动检查忽略跳过版本的偏好。
+标记为 OilFindUpdateChannel=spotlight-fork 的发布应用只从 Sigurd-git/Fast-Spotlight 的 GitHub Releases 检查更新。检查选择最高的公开正式 fork 标签，并逐项比对版本、资产路径、下载大小和 GitHub 记录的 SHA-256。只有匹配当前版本与 build 且可用的发布才显示已是最新。缺少资产、清单不一致、发布落后和系统不兼容分别处理。启动 30 秒后自动检查，随后每 24 小时检查一次。手动检查忽略跳过版本的偏好。
 
 检查和下载使用临时 URLSession，不保留缓存、cookie 或凭证。每次检查向 GitHub API 发起新请求，以免复用发布前缓存。下载仅从本仓库的固定版本资产地址开始，并限制为 GitHub 的 HTTPS 资产重定向。调试版的发布检查禁用；本地更新演练仍通过 DEBUG 入口进行。
 

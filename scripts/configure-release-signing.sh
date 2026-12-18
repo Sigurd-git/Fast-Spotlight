@@ -2,7 +2,7 @@
 set -euo pipefail
 umask 077
 
-repo=Sigurd-git/oil-Spotlight
+repo=Sigurd-git/Fast-Spotlight
 secret=OIL_SPOTLIGHT_SELF_SIGNED_IDENTITY
 if [[ $# -ne 1 || -z "$1" ]]; then
     printf 'Usage: bash %s /path/to/encrypted-signing-backup.p12\n' "$0" >&2

@@ -9,6 +9,17 @@ export const changelogTitle = { zh: '更新日志', en: 'Changelog' };
 // The single source for the website and the packaged update manifest.
 export const releases: Release[] = [
   {
+    version: '1.8.8', date: '2026-12-18',
+    notes: {
+      zh: ['按回车、双击或从右键菜单打开应用和文件时，搜索面板立即收起。即使目标应用启动较慢，也可以继续搜索。',
+        '打开失败时会短暂提示，不抢走键盘焦点。多选文件时，未能打开的项目会合并提示。',
+        '仓库已更名为 Sigurd-git/Fast-Spotlight。使用 1.8.7 或更早版本的用户，请从本次发布下载 DMG，退出旧版后将 Oil Spotlight 拖入「应用程序」。之后可继续在应用内更新。'],
+      en: ['The search panel closes immediately when you press Return, double-click, or choose Open from the context menu. You can search again while an app starts or a file opens.',
+        'If an item fails to open, a brief notice appears without taking keyboard focus. When you open several files, one notice reports how many failed.',
+        'The repository was renamed to Sigurd-git/Fast-Spotlight. If you use 1.8.7 or earlier, download the DMG from this release, quit the old version, and drag Oil Spotlight into Applications. Future updates can be installed in the app.'],
+    },
+  },
+  {
     version: '1.8.7', date: '2026-12-10',
     notes: {
       zh: ['截图蒙层出现更快：冻结画面和暗色遮罩改由 GPU 合成，多块显示器并行截取。按下快捷键后蒙层几乎立即出现，拖动选区也更流畅。'],

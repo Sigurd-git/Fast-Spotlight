@@ -1,6 +1,6 @@
 # Oil Spotlight
 
-[下载 Oil Spotlight](https://github.com/Sigurd-git/oil-Spotlight/releases/latest) · [发布记录](https://github.com/Sigurd-git/oil-Spotlight/releases) · [English](./README.md)
+[下载 Oil Spotlight](https://github.com/Sigurd-git/Fast-Spotlight/releases/latest) · [发布记录](https://github.com/Sigurd-git/Fast-Spotlight/releases) · [English](./README.md)
 
 Oil Spotlight 是基于 [Oil Find](https://github.com/oil-oil/oil-find) 独立维护的免费开源 macOS 启动器。一个面板就能搜索文件、应用、系统设置、剪贴板历史和受支持的本地 AI 会话。本 fork 会同步上游改动，并独立管理版本和发布。
 
@@ -10,7 +10,7 @@ Oil Spotlight 是基于 [Oil Find](https://github.com/oil-oil/oil-find) 独立�
 
 Oil Spotlight 适用于运行 **macOS 14 或更新版本的 Apple 芯片 Mac**。
 
-1. 打开本 fork 在 GitHub Releases 发布的安装包，将应用拖入「应用程序」。已发布的 1.8.3 提供 ZIP，解压后应用名为 `oil-spotlight.app`。 [下载最新版](https://github.com/Sigurd-git/oil-Spotlight/releases/latest)
+1. [下载最新的 DMG](https://github.com/Sigurd-git/Fast-Spotlight/releases/latest)，打开后将 Oil Spotlight 拖入「应用程序」。仓库更名后，使用 1.8.7 或更早版本的用户需先退出旧版，手动安装一次。
 2. 打开应用。发行包使用本 fork 的自签名证书。若 macOS 拦截首次启动，可到「系统设置 → 隐私与安全性」选择「仍要打开」。
 3. 按 **⌘Space** 唤起搜索。如果系统 Spotlight 已占用该快捷键，应用会尝试 **⇧⌘F**。可在设置中自定义快捷键，也可从设置打开 macOS 的 Spotlight 快捷键页面。
 
@@ -70,8 +70,8 @@ Oil Spotlight 适用于运行 **macOS 14 或更新版本的 Apple 芯片 Mac**�
 使用包含 macOS 15.4 或更新 SDK 的 Xcode。项目使用 Swift 5 语言模式，部署目标为 macOS 14。
 
 ```sh
-git clone https://github.com/Sigurd-git/oil-Spotlight.git
-cd oil-Spotlight
+git clone https://github.com/Sigurd-git/Fast-Spotlight.git
+cd Fast-Spotlight
 swift test
 scripts/build-app.sh
 ```
@@ -82,4 +82,4 @@ scripts/build-app.sh
 
 ## 贡献与许可
 
-Oil Spotlight 的问题和改动建议请提交到 [本 fork 的仓库](https://github.com/Sigurd-git/oil-Spotlight/issues)。公开代码采用 [MIT 许可证](./LICENSE)。
+Oil Spotlight 的问题和改动建议请提交到 [本 fork 的仓库](https://github.com/Sigurd-git/Fast-Spotlight/issues)。公开代码采用 [MIT 许可证](./LICENSE)。
