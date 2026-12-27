@@ -9,6 +9,15 @@ export const changelogTitle = { zh: '更新日志', en: 'Changelog' };
 // The single source for the website and the packaged update manifest.
 export const releases: Release[] = [
   {
+    version: '1.8.9', date: '2026-12-27',
+    notes: {
+      zh: ['减少 AI 对话索引中未变化条目的数据库写入，并忽略 Codex SQLite 共享内存文件造成的重复刷新。',
+        '没有卷 UUID 的外置磁盘现在可使用分区 UUID 建立索引。'],
+      en: ['Avoid unnecessary database writes for unchanged AI topics and repeated refreshes from Codex SQLite shared-memory events.',
+        'Index external drives without a volume UUID using their partition UUID when available.'],
+    },
+  },
+  {
     version: '1.8.8', date: '2026-12-18',
     notes: {
       zh: ['按回车、双击或从右键菜单打开应用和文件时，搜索面板立即收起。即使目标应用启动较慢，也可以继续搜索。',
