@@ -1,0 +1,387 @@
+name: Oil Spotlight read-only candidate verification
+
+on:
+  push:
+    branches:
+      - automation/oil-spotlight-dry-run-20261227
+    paths:
+      - .github/workflows/oil-spotlight-dry-run-20261227.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: oil-spotlight-dry-run-20261227
+  cancel-in-progress: false
+
+jobs:
+  build-and-test:
+    if: github.repository == 'Sigurd-git/Fast-Spotlight'
+    runs-on: macos-15
+    env:
+      CI: "true"
+      DEVELOPER_DIR: /Applications/Xcode_16.4.app/Contents/Developer
+      MACOSX_DEPLOYMENT_TARGET: "14.0"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Construct and verify exact local merge candidate
+        run: |
+          set -euo pipefail
+          base='7601df3d6eaf5fa94b22755872db325ba585c4ee'
+          upstream='3e84945877fbcab9b568caee4f515eff3578b9cb'
+          expected='11d94690094964c671cc4b7791e9350ccd37e038'
+          test "$GITHUB_REPOSITORY" = Sigurd-git/Fast-Spotlight
+          test "$GITHUB_REF" = refs/heads/automation/oil-spotlight-dry-run-20261227
+          git fetch --no-tags origin main
+          test "$(git rev-parse origin/main)" = "$base"
+          git fetch --no-tags https://github.com/oil-oil/oil-find.git main
+          test "$(git rev-parse FETCH_HEAD)" = "$upstream"
+          git checkout --detach "$base"
+          git config user.name 'Cloud Sync'
+          git config user.email 'cloud-sync@users.noreply.github.com'
+          git merge --no-ff --no-commit "$upstream"
+          python3 -c 'import base64,sys; sys.stdout.buffer.write(base64.b64decode(sys.argv[1]))' 'ZGlmZiAtLWdpdCBhL1Jlc291cmNlcy9JbmZvLnBsaXN0IGIvUmVzb3VyY2VzL0luZm8ucGxpc3QKaW5kZXggZDU5NzAxNS4uZDRlYjI4YyAxMDA2NDQKLS0tIGEvUmVzb3VyY2VzL0luZm8ucGxpc3QKKysrIGIvUmVzb3VyY2VzL0luZm8ucGxpc3QKQEAgLTE1LDcgKzE1LDcgQEAKIAk8a2V5PkNGQnVuZGxlUGFja2FnZVR5cGU8L2tleT4KIAk8c3RyaW5nPkFQUEw8L3N0cmluZz4KIAk8a2V5PkNGQnVuZGxlU2hvcnRWZXJzaW9uU3RyaW5nPC9rZXk+Ci0JPHN0cmluZz4xLjguODwvc3RyaW5nPgorCTxzdHJpbmc+MS44Ljk8L3N0cmluZz4KIAk8a2V5PkNGQnVuZGxlVVJMVHlwZXM8L2tleT4KIAk8YXJyYXk+CiAJCTxkaWN0PgpAQCAtMjgsNyArMjgsNyBAQAogCQk8L2RpY3Q+CiAJPC9hcnJheT4KIAk8a2V5PkNGQnVuZGxlVmVyc2lvbjwva2V5PgotCTxzdHJpbmc+Mjg8L3N0cmluZz4KKwk8c3RyaW5nPjI5PC9zdHJpbmc+CiAJPGtleT5MU0FwcGxpY2F0aW9uQ2F0ZWdvcnlUeXBlPC9rZXk+CiAJPHN0cmluZz5wdWJsaWMuYXBwLWNhdGVnb3J5LnV0aWxpdGllczwvc3RyaW5nPgogCTxrZXk+TFNNaW5pbXVtU3lzdGVtVmVyc2lvbjwva2V5PgpkaWZmIC0tZ2l0IGEvc2l0ZS9jb250ZW50L3JlbGVhc2VzLnRzIGIvc2l0ZS9jb250ZW50L3JlbGVhc2VzLnRzCmluZGV4IDkzYjYyZWQuLjcxNjBmMzQgMTAwNjQ0Ci0tLSBhL3NpdGUvY29udGVudC9yZWxlYXNlcy50cworKysgYi9zaXRlL2NvbnRlbnQvcmVsZWFzZXMudHMKQEAgLTgsNiArOCwxNSBAQCBleHBvcnQgY29uc3QgY2hhbmdlbG9nVGl0bGUgPSB7IHpoOiAn5pu05paw5pel5b+XJywgZW46ICdDaGFuZ2Vsb2cnIH07CiAKIC8vIFRoZSBzaW5nbGUgc291cmNlIGZvciB0aGUgd2Vic2l0ZSBhbmQgdGhlIHBhY2thZ2VkIHVwZGF0ZSBtYW5pZmVzdC4KIGV4cG9ydCBjb25zdCByZWxlYXNlczogUmVsZWFzZVtdID0gWworICB7CisgICAgdmVyc2lvbjogJzEuOC45JywgZGF0ZTogJzIwMjYtMTItMjcnLAorICAgIG5vdGVzOiB7CisgICAgICB6aDogWyflh4/lsJEgQUkg5a+56K+d57Si5byV5Lit5pyq5Y+Y5YyW5p2h55uu55qE5pWw5o2u5bqT5YaZ5YWl77yM5bm25b+955WlIENvZGV4IFNRTGl0ZSDlhbHkuqvlhoXlrZjmlofku7bpgKDmiJDnmoTph43lpI3liLfmlrDjgIInLAorICAgICAgICAn5rKh5pyJ5Y23IFVVSUQg55qE5aSW572u56OB55uY546w5Zyo5Y+v5L2/55So5YiG5Yy6IFVVSUQg5bu656uL57Si5byV44CCJ10sCisgICAgICBlbjogWydBdm9pZCB1bm5lY2Vzc2FyeSBkYXRhYmFzZSB3cml0ZXMgZm9yIHVuY2hhbmdlZCBBSSB0b3BpY3MgYW5kIHJlcGVhdGVkIHJlZnJlc2hlcyBmcm9tIENvZGV4IFNRTGl0ZSBzaGFyZWQtbWVtb3J5IGV2ZW50cy4nLAorICAgICAgICAnSW5kZXggZXh0ZXJuYWwgZHJpdmVzIHdpdGhvdXQgYSB2b2x1bWUgVVVJRCB1c2luZyB0aGVpciBwYXJ0aXRpb24gVVVJRCB3aGVuIGF2YWlsYWJsZS4nXSwKKyAgICB9LAorICB9LAogICB7CiAgICAgdmVyc2lvbjogJzEuOC44JywgZGF0ZTogJzIwMjYtMTItMTgnLAogICAgIG5vdGVzOiB7Cg==' | git apply --index
+          git diff --cached --check
+          export GIT_AUTHOR_NAME='Cloud Sync' GIT_AUTHOR_EMAIL='cloud-sync@users.noreply.github.com' GIT_COMMITTER_NAME='Cloud Sync' GIT_COMMITTER_EMAIL='cloud-sync@users.noreply.github.com'
+          export GIT_AUTHOR_DATE='2026-12-27T10:00:00Z' GIT_COMMITTER_DATE='2026-12-27T10:00:00Z'
+          tree="$(git write-tree)"
+          commit="$(printf '%s\n' 'Merge upstream oil-find and prepare Oil Spotlight 1.8.9' | git commit-tree "$tree" -p "$base" -p "$upstream")"
+          test "$commit" = "$expected"
+          git merge --abort
+          git checkout --detach "$commit"
+          test "$(git rev-parse HEAD)" = "$expected"
+          test -z "$(git status --porcelain)"
+          printf 'Validated candidate %s\n' "$commit"
+      - name: Check Swift toolchain and SDK
+        # runner-images macos-15-Readme.md lists Xcode 16.4 with macOS SDK 15.5.
+        run: |
+          xcodebuild -version
+          swift --version
+          sdk_version="$(xcrun --sdk macosx --show-sdk-version)"
+          IFS=. read -r major minor patch <<< "$sdk_version"
+          if (( major < 15 || (major == 15 && minor < 4) )); then
+            echo "macOS SDK >= 15.4 is required; found $sdk_version" >&2
+            exit 1
+          fi
+      - name: Build Swift app
+        run: |
+          set -o pipefail
+          log="$RUNNER_TEMP/swift-build.log"
+          if ! swift build 2>&1 | tee "$log"; then
+            grep -E 'error: ' "$log" | sort -u | head -25 | while IFS= read -r message; do
+              printf '::error::%s\n' "${message//%/%25}"
+            done
+            exit 1
+          fi
+      - name: Check Debug launch isolation
+        run: python3 Tests/Scripts/test_debug_launch.py .build/debug/OilFind
+      - name: Test Swift app
+        run: |
+          set -o pipefail
+          log="$RUNNER_TEMP/swift-test.log"
+          if ! swift test 2>&1 | tee "$log"; then
+            diagnostics="$(grep -E 'error: |Fatal error' "$log" | sed -n '1,45p' || true)"
+            diagnostics="${diagnostics//%/%25}"
+            printf '::error::%s\n' "${diagnostics//$'\n'/%0A}"
+            exit 1
+          fi
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v6
+      - name: Check open core boundary
+        run: uv run --no-project python Tests/Scripts/test_open_core.py
+      - name: Verify encrypted clipboard history across signed upgrades
+        timeout-minutes: 10
+        run: scripts/verify-clipboard-upgrade.sh
+      - name: Build Swift release
+        run: swift build -c release
+      - name: Build and verify release app
+        run: |
+          scripts/build-app.sh
+          scripts/verify-release-app.sh "build/Oil Spotlight.app"
+          ditto -c -k --sequesterRsrc --keepParent "build/Oil Spotlight.app" build/oil-spotlight-ci.zip
+          archive_check="$(mktemp -d)"
+          trap 'rm -rf "$archive_check"' EXIT
+          ditto -x -k build/oil-spotlight-ci.zip "$archive_check"
+          scripts/verify-release-app.sh "$archive_check/Oil Spotlight.app"
+          uv run --no-project python Tests/Scripts/test_packaged_launch.py build/oil-spotlight-ci.zip
+      - name: Upload verified release app
+        uses: actions/upload-artifact@v4
+        with:
+          name: oil-spotlight-ci-dry-run-${{ runner.arch }}
+          path: build/oil-spotlight-ci.zip
+          if-no-files-found: error
+      - name: Test Python scripts
+        run: |
+          uv run --no-project python Tests/Scripts/test_build_app.py
+          uv run --no-project python Tests/Scripts/test_create_signing_cert.py
+          uv run --no-project python Tests/Scripts/test_prepare_key_service.py
+          uv run --no-project python Tests/Scripts/test_compare_engine_performance.py
+          uv run --no-project python Tests/Scripts/test_install.py
+          uv run --no-project python Tests/Scripts/test_uninstall.py
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 11.25.0
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: site/pnpm-lock.yaml
+      - name: Install website dependencies
+        run: pnpm install --frozen-lockfile
+        working-directory: site
+      - name: Test website
+        run: pnpm test
+        working-directory: site
+      - name: Typecheck website
+        run: pnpm typecheck
+        working-directory: site
+      - name: Build website
+        run: pnpm build
+        working-directory: site
+
+  signing:
+    needs: build-and-test
+    if: github.repository == 'Sigurd-git/Fast-Spotlight'
+    runs-on: ubuntu-latest
+    outputs:
+      fingerprint: ${{ steps.certificate.outputs.fingerprint }}
+    steps:
+      - name: Validate the encrypted release identity
+        id: certificate
+        env:
+          SIGNING_IDENTITY: ${{ secrets.OIL_SPOTLIGHT_SELF_SIGNED_IDENTITY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          stage=secret-availability
+          trap 'printf "::error::Release identity validation failed at %s.\n" "$stage"' ERR
+          [[ -n "$SIGNING_IDENTITY" ]]
+          stage=secret-format
+          export SIGNING_PASSWORD="${SIGNING_IDENTITY%%$'\n'*}"
+          encoded="${SIGNING_IDENTITY#*$'\n'}"
+          [[ -n "$SIGNING_PASSWORD" && -n "$encoded" && "$encoded" != "$SIGNING_IDENTITY" ]]
+          identity="$(mktemp)"
+          trap 'rm -f "$identity"' EXIT
+          stage=base64-decoding
+          printf '%s' "$encoded" | base64 -d > "$identity"
+          stage=certificate-extraction
+          certificate="$(openssl pkcs12 -in "$identity" -clcerts -nokeys -passin env:SIGNING_PASSWORD 2>/dev/null \
+            || openssl pkcs12 -legacy -in "$identity" -clcerts -nokeys -passin env:SIGNING_PASSWORD 2>/dev/null)"
+          fingerprint="$(openssl x509 -noout -sha1 -fingerprint <<< "$certificate" | cut -d= -f2 | tr -d ':')"
+          [[ "$fingerprint" =~ ^[A-Fa-f0-9]{40}$ ]]
+          printf 'fingerprint=%s\n' "$fingerprint" >> "$GITHUB_OUTPUT"
+
+  package:
+    needs: signing
+    runs-on: macos-15
+    timeout-minutes: 45
+    env:
+      CI: "true"
+      DEVELOPER_DIR: /Applications/Xcode_16.4.app/Contents/Developer
+      MACOSX_DEPLOYMENT_TARGET: "14.0"
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      commit: ${{ steps.version.outputs.commit }}
+      tag: ${{ steps.version.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Construct and verify exact local merge candidate
+        run: |
+          set -euo pipefail
+          base='7601df3d6eaf5fa94b22755872db325ba585c4ee'
+          upstream='3e84945877fbcab9b568caee4f515eff3578b9cb'
+          expected='11d94690094964c671cc4b7791e9350ccd37e038'
+          test "$GITHUB_REPOSITORY" = Sigurd-git/Fast-Spotlight
+          test "$GITHUB_REF" = refs/heads/automation/oil-spotlight-dry-run-20261227
+          git fetch --no-tags origin main
+          test "$(git rev-parse origin/main)" = "$base"
+          git fetch --no-tags https://github.com/oil-oil/oil-find.git main
+          test "$(git rev-parse FETCH_HEAD)" = "$upstream"
+          git checkout --detach "$base"
+          git config user.name 'Cloud Sync'
+          git config user.email 'cloud-sync@users.noreply.github.com'
+          git merge --no-ff --no-commit "$upstream"
+          python3 -c 'import base64,sys; sys.stdout.buffer.write(base64.b64decode(sys.argv[1]))' 'ZGlmZiAtLWdpdCBhL1Jlc291cmNlcy9JbmZvLnBsaXN0IGIvUmVzb3VyY2VzL0luZm8ucGxpc3QKaW5kZXggZDU5NzAxNS4uZDRlYjI4YyAxMDA2NDQKLS0tIGEvUmVzb3VyY2VzL0luZm8ucGxpc3QKKysrIGIvUmVzb3VyY2VzL0luZm8ucGxpc3QKQEAgLTE1LDcgKzE1LDcgQEAKIAk8a2V5PkNGQnVuZGxlUGFja2FnZVR5cGU8L2tleT4KIAk8c3RyaW5nPkFQUEw8L3N0cmluZz4KIAk8a2V5PkNGQnVuZGxlU2hvcnRWZXJzaW9uU3RyaW5nPC9rZXk+Ci0JPHN0cmluZz4xLjguODwvc3RyaW5nPgorCTxzdHJpbmc+MS44Ljk8L3N0cmluZz4KIAk8a2V5PkNGQnVuZGxlVVJMVHlwZXM8L2tleT4KIAk8YXJyYXk+CiAJCTxkaWN0PgpAQCAtMjgsNyArMjgsNyBAQAogCQk8L2RpY3Q+CiAJPC9hcnJheT4KIAk8a2V5PkNGQnVuZGxlVmVyc2lvbjwva2V5PgotCTxzdHJpbmc+Mjg8L3N0cmluZz4KKwk8c3RyaW5nPjI5PC9zdHJpbmc+CiAJPGtleT5MU0FwcGxpY2F0aW9uQ2F0ZWdvcnlUeXBlPC9rZXk+CiAJPHN0cmluZz5wdWJsaWMuYXBwLWNhdGVnb3J5LnV0aWxpdGllczwvc3RyaW5nPgogCTxrZXk+TFNNaW5pbXVtU3lzdGVtVmVyc2lvbjwva2V5PgpkaWZmIC0tZ2l0IGEvc2l0ZS9jb250ZW50L3JlbGVhc2VzLnRzIGIvc2l0ZS9jb250ZW50L3JlbGVhc2VzLnRzCmluZGV4IDkzYjYyZWQuLjcxNjBmMzQgMTAwNjQ0Ci0tLSBhL3NpdGUvY29udGVudC9yZWxlYXNlcy50cworKysgYi9zaXRlL2NvbnRlbnQvcmVsZWFzZXMudHMKQEAgLTgsNiArOCwxNSBAQCBleHBvcnQgY29uc3QgY2hhbmdlbG9nVGl0bGUgPSB7IHpoOiAn5pu05paw5pel5b+XJywgZW46ICdDaGFuZ2Vsb2cnIH07CiAKIC8vIFRoZSBzaW5nbGUgc291cmNlIGZvciB0aGUgd2Vic2l0ZSBhbmQgdGhlIHBhY2thZ2VkIHVwZGF0ZSBtYW5pZmVzdC4KIGV4cG9ydCBjb25zdCByZWxlYXNlczogUmVsZWFzZVtdID0gWworICB7CisgICAgdmVyc2lvbjogJzEuOC45JywgZGF0ZTogJzIwMjYtMTItMjcnLAorICAgIG5vdGVzOiB7CisgICAgICB6aDogWyflh4/lsJEgQUkg5a+56K+d57Si5byV5Lit5pyq5Y+Y5YyW5p2h55uu55qE5pWw5o2u5bqT5YaZ5YWl77yM5bm25b+955WlIENvZGV4IFNRTGl0ZSDlhbHkuqvlhoXlrZjmlofku7bpgKDmiJDnmoTph43lpI3liLfmlrDjgIInLAorICAgICAgICAn5rKh5pyJ5Y23IFVVSUQg55qE5aSW572u56OB55uY546w5Zyo5Y+v5L2/55So5YiG5Yy6IFVVSUQg5bu656uL57Si5byV44CCJ10sCisgICAgICBlbjogWydBdm9pZCB1bm5lY2Vzc2FyeSBkYXRhYmFzZSB3cml0ZXMgZm9yIHVuY2hhbmdlZCBBSSB0b3BpY3MgYW5kIHJlcGVhdGVkIHJlZnJlc2hlcyBmcm9tIENvZGV4IFNRTGl0ZSBzaGFyZWQtbWVtb3J5IGV2ZW50cy4nLAorICAgICAgICAnSW5kZXggZXh0ZXJuYWwgZHJpdmVzIHdpdGhvdXQgYSB2b2x1bWUgVVVJRCB1c2luZyB0aGVpciBwYXJ0aXRpb24gVVVJRCB3aGVuIGF2YWlsYWJsZS4nXSwKKyAgICB9LAorICB9LAogICB7CiAgICAgdmVyc2lvbjogJzEuOC44JywgZGF0ZTogJzIwMjYtMTItMTgnLAogICAgIG5vdGVzOiB7Cg==' | git apply --index
+          git diff --cached --check
+          export GIT_AUTHOR_NAME='Cloud Sync' GIT_AUTHOR_EMAIL='cloud-sync@users.noreply.github.com' GIT_COMMITTER_NAME='Cloud Sync' GIT_COMMITTER_EMAIL='cloud-sync@users.noreply.github.com'
+          export GIT_AUTHOR_DATE='2026-12-27T10:00:00Z' GIT_COMMITTER_DATE='2026-12-27T10:00:00Z'
+          tree="$(git write-tree)"
+          commit="$(printf '%s\n' 'Merge upstream oil-find and prepare Oil Spotlight 1.8.9' | git commit-tree "$tree" -p "$base" -p "$upstream")"
+          test "$commit" = "$expected"
+          git merge --abort
+          git checkout --detach "$commit"
+          test "$(git rev-parse HEAD)" = "$expected"
+          test -z "$(git status --porcelain)"
+          printf 'Validated candidate %s\n' "$commit"
+      - name: Verify candidate and release version
+        id: version
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = arm64
+          commit="$(git rev-parse HEAD)"
+          test "$commit" = '11d94690094964c671cc4b7791e9350ccd37e038'
+          version="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' Resources/Info.plist)"
+          test "$version" = 1.8.9
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' Resources/Info.plist)" = 29
+          test "$(/usr/libexec/PlistBuddy -c 'Print :OilFindUpdateChannel' Resources/Info.plist)" = spotlight-fork
+          printf 'version=%s\ncommit=%s\ntag=spotlight-v%s\n' "$version" "$commit" "$version" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Self-sign and verify the app
+        env:
+          SIGNING_IDENTITY: ${{ secrets.OIL_SPOTLIGHT_SELF_SIGNED_IDENTITY }}
+          OIL_SPOTLIGHT_RELEASE_CERTIFICATE: ${{ needs.signing.outputs.fingerprint }}
+        run: |
+          set -euo pipefail
+          stage=secret-decoding
+          trap 'printf "::error::Self-signing failed during %s (line %s).\n" "$stage" "$LINENO"' ERR
+          : "${SIGNING_IDENTITY:?Configure OIL_SPOTLIGHT_SELF_SIGNED_IDENTITY in Actions secrets}"
+          SIGNING_PASSWORD="${SIGNING_IDENTITY%%$'\n'*}"
+          SIGNING_P12="${SIGNING_IDENTITY#*$'\n'}"
+          [[ -n "$SIGNING_PASSWORD" && -n "$SIGNING_P12" && "$SIGNING_P12" != "$SIGNING_IDENTITY" ]]
+          printf '%s\n' "::add-mask::$SIGNING_PASSWORD"
+          umask 077
+          key_dir="$(mktemp -d "$RUNNER_TEMP/spotlight-signing.XXXXXX")"
+          keychain="$key_dir/release.keychain-db"
+          cleanup() {
+            security delete-keychain "$keychain" 2>/dev/null || true
+            rm -rf "$key_dir"
+          }
+          keychain_command() {
+            local diagnostics
+            if ! diagnostics="$(security "$@" 2>&1)"; then
+              diagnostics="${diagnostics//%/%25}"
+              printf '::error::%s\n' "${diagnostics//$'\n'/%0A}"
+              return 1
+            fi
+          }
+          trap cleanup EXIT
+          keychain_password="$(openssl rand -hex 24)"
+          import_password="$(openssl rand -hex 32)"
+          printf '%s\n' "::add-mask::$keychain_password"
+          printf '%s\n' "::add-mask::$import_password"
+          printf '%s' "$SIGNING_P12" | base64 -D > "$key_dir/signing.p12"
+          printf '%s\n' "$SIGNING_PASSWORD" > "$key_dir/password"
+          printf '%s\n' "$import_password" > "$key_dir/import-password"
+          unset SIGNING_IDENTITY SIGNING_P12 SIGNING_PASSWORD
+          stage=identity-reencoding
+          # Keychain import expects a compatible PKCS#12 envelope. Preserve the
+          # original key and certificate and use a fresh transport password.
+          openssl_bin="$(brew --prefix openssl@3)/bin/openssl"
+          if [[ ! -x "$openssl_bin" ]]; then openssl_bin="$(command -v openssl)"; fi
+          "$openssl_bin" rand -hex 32 > "$key_dir/pem-password"
+          if ! "$openssl_bin" pkcs12 -in "$key_dir/signing.p12" -passin "file:$key_dir/password" \
+            -passout "file:$key_dir/pem-password" -aes256 -out "$key_dir/identity.pem" 2>/dev/null; then
+            "$openssl_bin" pkcs12 -legacy -in "$key_dir/signing.p12" -passin "file:$key_dir/password" \
+              -passout "file:$key_dir/pem-password" -aes256 -out "$key_dir/identity.pem"
+          fi
+          /usr/bin/openssl pkcs12 -export -in "$key_dir/identity.pem" -passin "file:$key_dir/pem-password" \
+            -passout "file:$key_dir/import-password" -name 'oil-spotlight Release' \
+            -keypbe PBE-SHA1-3DES -certpbe PBE-SHA1-3DES -macalg sha1 -out "$key_dir/import.p12"
+          rm -f "$key_dir/signing.p12" "$key_dir/password" "$key_dir/identity.pem" "$key_dir/pem-password" "$key_dir/import-password"
+          stage=keychain-creation
+          keychain_command create-keychain -p "$keychain_password" "$keychain"
+          keychain_command set-keychain-settings -lut 3600 "$keychain"
+          keychain_command unlock-keychain -p "$keychain_password" "$keychain"
+          stage=identity-import
+          keychain_command import "$key_dir/import.p12" -f pkcs12 -k "$keychain" -P "$import_password" -T /usr/bin/codesign
+          rm -f "$key_dir/import.p12"
+          unset import_password
+          stage=signing-key-access
+          keychain_command set-key-partition-list -S apple-tool:,apple: -s -k "$keychain_password" "$keychain"
+          unset keychain_password
+          stage=identity-lookup
+          identities="$(security find-identity -p codesigning "$keychain")"
+          awk -v certificate="$OIL_SPOTLIGHT_RELEASE_CERTIFICATE" 'toupper($2) == toupper(certificate) { found = 1 } END { exit !found }' <<< "$identities"
+          keychains=("$keychain")
+          original_keychains="$(security list-keychains -d user | sed -n 's/^[[:space:]]*"\(.*\)"$/\1/p')"
+          while IFS= read -r existing; do
+            if [[ -n "$existing" && "$existing" != "$keychain" ]]; then keychains+=("$existing"); fi
+          done <<< "$original_keychains"
+          keychain_command list-keychains -d user -s "${keychains[@]}"
+          stage=signing-probe
+          requirement="identifier \"com.oiloil.find\" and certificate leaf = H\"$OIL_SPOTLIGHT_RELEASE_CERTIFICATE\""
+          cp /usr/bin/true "$key_dir/signing-probe"
+          chmod u+w "$key_dir/signing-probe"
+          if ! diagnostics="$(codesign --force --sign "$OIL_SPOTLIGHT_RELEASE_CERTIFICATE" --timestamp=none \
+            --identifier com.oiloil.find --requirements "=designated => $requirement" "$key_dir/signing-probe" 2>&1)"; then
+            diagnostics+=$'\n'
+            diagnostics+="$identities"
+            diagnostics="${diagnostics//%/%25}"
+            printf '::error::%s\n' "${diagnostics//$'\n'/%0A}"
+            exit 1
+          fi
+          codesign --verify --strict --test-requirement "=$requirement" "$key_dir/signing-probe"
+          stage=package
+          log="$RUNNER_TEMP/spotlight-package.log"
+          if ! scripts/package.sh 2>&1 | tee "$log"; then
+            diagnostics="$(tail -40 "$log")"
+            diagnostics="${diagnostics//%/%25}"
+            printf '::error::%s\n' "${diagnostics//$'\n'/%0A}"
+            exit 1
+          fi
+      - name: Test the public macOS build
+        run: |
+          set -o pipefail
+          log="$RUNNER_TEMP/swift-test.log"
+          if ! OILFIND_FREE=1 swift test 2>&1 | tee "$log"; then
+            diagnostics="$(grep -E 'error: |Fatal error' "$log" | sed -n '1,45p' || true)"
+            diagnostics="${diagnostics//%/%25}"
+            printf '::error::%s\n' "${diagnostics//$'\n'/%0A}"
+            exit 1
+          fi
+      - name: Verify old Keychain partitions preserve encrypted history
+        timeout-minutes: 10
+        run: |
+          set -o pipefail
+          log="$RUNNER_TEMP/release-history-test.log"
+          if ! OILFIND_FREE=1 scripts/verify-clipboard-upgrade.sh --release-partition 2>&1 | tee "$log"; then
+            evidence="$(sed -n 's/^Evidence: //p' "$log" | tail -1)"
+            diagnostics="$(tail -35 "$log")"
+            if [[ -n "$evidence" && -f "$evidence/results.log" ]]; then
+              diagnostics+=$'\n'
+              diagnostics+="$(tail -30 "$evidence/results.log")"
+            fi
+            diagnostics="${diagnostics//%/%25}"
+            printf '::error::%s\n' "${diagnostics//$'\n'/%0A}"
+            exit 1
+          fi
+      - name: Validate matching signed DMG and update manifest
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = '11d94690094964c671cc4b7791e9350ccd37e038'
+          python3 - <<'PYCODE'
+          import hashlib, json, pathlib, plistlib
+          version='1.8.9'
+          d=pathlib.Path('build/releases')/version
+          dmg=d/f'oil-spotlight-{version}.dmg'
+          manifest=d/'oil-spotlight-update.json'
+          m=json.loads(manifest.read_bytes())
+          with open('Resources/Info.plist','rb') as f: info=plistlib.load(f)
+          with dmg.open('rb') as f: h=hashlib.file_digest(f,'sha256').hexdigest()
+          assert m['version']==version==info['CFBundleShortVersionString']
+          assert m['build']==29==int(info['CFBundleVersion'])
+          assert m['url']=='https://github.com/Sigurd-git/Fast-Spotlight/releases/download/spotlight-v1.8.9/oil-spotlight-1.8.9.dmg'
+          assert m['size']==dmg.stat().st_size>0 and m['sha256']==h
+          assert m['minimumSystemVersion']==info['LSMinimumSystemVersion']
+          assert m['notes']['zh'] and m['notes']['en']
+          assert 0<manifest.stat().st_size<=1048576
+          (d/'candidate-sha.txt').write_text('11d94690094964c671cc4b7791e9350ccd37e038\n')
+          print('Verified candidate DMG and manifest digest',h)
+          PYCODE
+      - uses: actions/upload-artifact@v4
+        with:
+          name: oil-spotlight-signed-dry-run-1.8.9
+          path: build/releases/${{ steps.version.outputs.version }}/
+          if-no-files-found: error
+
