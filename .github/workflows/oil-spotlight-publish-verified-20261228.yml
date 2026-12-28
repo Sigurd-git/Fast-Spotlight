@@ -1,0 +1,80 @@
+name: Publish the verified Oil Spotlight 1.8.9 draft
+on:
+  push:
+    branches:
+      - automation/oil-spotlight-publish-verified-20261228
+    paths:
+      - .github/workflows/oil-spotlight-publish-verified-20261228.yml
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: oil-spotlight-release-promotion-1.8.9
+  cancel-in-progress: false
+jobs:
+  publish-verified-draft:
+    if: github.repository == 'Sigurd-git/Fast-Spotlight'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: Sigurd-git/Fast-Spotlight
+    steps:
+      - name: Verify exact refs, the prior validation, and the existing draft assets
+        run: |
+          set -euo pipefail
+          root='repos/Sigurd-git/Fast-Spotlight'
+          expected='11d94690094964c671cc4b7791e9350ccd37e038'
+          test "$GITHUB_REPOSITORY" = Sigurd-git/Fast-Spotlight
+          test "$GITHUB_REF" = refs/heads/automation/oil-spotlight-publish-verified-20261228
+          test "$(gh api "$root/git/ref/heads/main" --jq .object.sha)" = "$expected"
+          test "$(gh api "$root/git/ref/tags/spotlight-v1.8.9" --jq .object.sha)" = "$expected"
+          test "$(gh api repos/oil-oil/oil-find/git/ref/heads/main --jq .object.sha)" = 3e84945877fbcab9b568caee4f515eff3578b9cb
+          dir="$RUNNER_TEMP/oil-release"
+          mkdir -m 700 "$dir"
+          gh api "$root/actions/runs/52092579359" > "$dir/validation.json"
+          gh api "$root/actions/runs/52290635894/jobs" > "$dir/promotion.json"
+          gh api "$root/releases/500810686" > "$dir/draft.json"
+          gh api "$root/releases/latest" > "$dir/latest.json"
+          python3 - "$dir" <<'PY'
+          import json, pathlib, sys
+          d=pathlib.Path(sys.argv[1]); v=json.loads((d/'validation.json').read_text()); p=json.loads((d/'promotion.json').read_text()); latest=json.loads((d/'latest.json').read_text())
+          assert v['id']==52092579359 and v['run_attempt']==2 and v['conclusion']=='success' and v['head_sha']=='cc6a7a4e79a51d7c1b8a003f267d1ec6a51530bf'
+          j=next(x for x in p['jobs'] if x['id']==161713053827)
+          steps={x['name']:x['conclusion'] for x in j['steps']}
+          for key in ('Reconstruct the immutable tested commit','Verify prior successful run and exact artifact before any write','Fast-forward main and create the immutable release tag'):
+              assert steps[key]=='success'
+          assert latest['tag_name']=='spotlight-v1.8.8' and latest['id']==488474009
+          PY
+          cat > "$dir/verify.py" <<'PY'
+          import json, pathlib, sys
+          d=pathlib.Path(sys.argv[1]); state=sys.argv[2]; r=json.loads((d/(state+'.json')).read_text())
+          expected={
+              'oil-spotlight-1.8.9.dmg':(958218694,3041352,'sha256:ceb68225eaabd24f602fdedd25de00f3fa57fd9301673a0bc13d2a432df2f39b'),
+              'oil-spotlight-update.json':(958218688,815,'sha256:1662641416e2b7501e6dd50f3e1cda2ecedd75184286b62b6fd5c16d2a6e06b4'),
+          }
+          assert r['id']==500810686 and r['tag_name']=='spotlight-v1.8.9' and r['draft']==(state=='draft') and not r['prerelease']
+          assert len(r['assets'])==2 and {a['name'] for a in r['assets']}==set(expected)
+          prefix='https://github.com/Sigurd-git/Fast-Spotlight/releases/download/'
+          for a in r['assets']:
+              assert (a['id'],a['size'],a['digest'])==expected[a['name']] and a['state']=='uploaded'
+              suffix=('untagged-271da076888982e3a7f3' if state=='draft' else 'spotlight-v1.8.9')+'/'+a['name']
+              assert a['browser_download_url']==prefix+suffix
+          PY
+          python3 "$dir/verify.py" "$dir" draft
+      - name: Publish only the pre-existing exact verified draft
+        run: |
+          set -euo pipefail
+          root='repos/Sigurd-git/Fast-Spotlight'
+          expected='11d94690094964c671cc4b7791e9350ccd37e038'
+          dir="$RUNNER_TEMP/oil-release"
+          test "$(gh api "$root/git/ref/heads/main" --jq .object.sha)" = "$expected"
+          test "$(gh api "$root/git/ref/tags/spotlight-v1.8.9" --jq .object.sha)" = "$expected"
+          test "$(gh api "$root/releases/latest" --jq .id)" = 488474009
+          gh api "$root/releases/500810686" > "$dir/draft.json"
+          python3 "$dir/verify.py" "$dir" draft
+          gh api --method PATCH "$root/releases/500810686" -F draft=false -f make_latest=true > "$dir/public.json"
+          python3 "$dir/verify.py" "$dir" public
+          gh api "$root/releases/latest" > "$dir/public.json"
+          python3 "$dir/verify.py" "$dir" public
+          echo 'Published the exact previously verified Oil Spotlight 1.8.9 release.'
