@@ -1,0 +1,159 @@
+name: Promote fully verified Oil Spotlight 1.8.9
+on:
+  push:
+    branches:
+      - automation/oil-spotlight-promote-20261228
+    paths:
+      - .github/workflows/oil-spotlight-promote-20261228.yml
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: oil-spotlight-release-promotion-1.8.9
+  cancel-in-progress: false
+
+jobs:
+  promote:
+    if: github.repository == 'Sigurd-git/Fast-Spotlight'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: Sigurd-git/Fast-Spotlight
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Reconstruct the immutable tested commit
+        run: |
+          set -euo pipefail
+          base='7601df3d6eaf5fa94b22755872db325ba585c4ee'
+          upstream='3e84945877fbcab9b568caee4f515eff3578b9cb'
+          expected='11d94690094964c671cc4b7791e9350ccd37e038'
+          test "$GITHUB_REPOSITORY" = Sigurd-git/Fast-Spotlight
+          test "$GITHUB_REF" = refs/heads/automation/oil-spotlight-promote-20261228
+          git fetch --no-tags origin main
+          test "$(git rev-parse origin/main)" = "$base"
+          git fetch --no-tags https://github.com/oil-oil/oil-find.git main
+          test "$(git rev-parse FETCH_HEAD)" = "$upstream"
+          git checkout --detach "$base"
+          git config user.name 'Cloud Sync'
+          git config user.email 'cloud-sync@users.noreply.github.com'
+          git merge --no-ff --no-commit "$upstream"
+          python3 -c 'import base64,sys; sys.stdout.buffer.write(base64.b64decode(sys.argv[1]))' 'ZGlmZiAtLWdpdCBhL1Jlc291cmNlcy9JbmZvLnBsaXN0IGIvUmVzb3VyY2VzL0luZm8ucGxpc3QKaW5kZXggZDU5NzAxNS4uZDRlYjI4YyAxMDA2NDQKLS0tIGEvUmVzb3VyY2VzL0luZm8ucGxpc3QKKysrIGIvUmVzb3VyY2VzL0luZm8ucGxpc3QKQEAgLTE1LDcgKzE1LDcgQEAKIAk8a2V5PkNGQnVuZGxlUGFja2FnZVR5cGU8L2tleT4KIAk8c3RyaW5nPkFQUEw8L3N0cmluZz4KIAk8a2V5PkNGQnVuZGxlU2hvcnRWZXJzaW9uU3RyaW5nPC9rZXk+Ci0JPHN0cmluZz4xLjguODwvc3RyaW5nPgorCTxzdHJpbmc+MS44Ljk8L3N0cmluZz4KIAk8a2V5PkNGQnVuZGxlVVJMVHlwZXM8L2tleT4KIAk8YXJyYXk+CiAJCTxkaWN0PgpAQCAtMjgsNyArMjgsNyBAQAogCQk8L2RpY3Q+CiAJPC9hcnJheT4KIAk8a2V5PkNGQnVuZGxlVmVyc2lvbjwva2V5PgotCTxzdHJpbmc+Mjg8L3N0cmluZz4KKwk8c3RyaW5nPjI5PC9zdHJpbmc+CiAJPGtleT5MU0FwcGxpY2F0aW9uQ2F0ZWdvcnlUeXBlPC9rZXk+CiAJPHN0cmluZz5wdWJsaWMuYXBwLWNhdGVnb3J5LnV0aWxpdGllczwvc3RyaW5nPgogCTxrZXk+TFNNaW5pbXVtU3lzdGVtVmVyc2lvbjwva2V5PgpkaWZmIC0tZ2l0IGEvc2l0ZS9jb250ZW50L3JlbGVhc2VzLnRzIGIvc2l0ZS9jb250ZW50L3JlbGVhc2VzLnRzCmluZGV4IDkzYjYyZWQuLjcxNjBmMzQgMTAwNjQ0Ci0tLSBhL3NpdGUvY29udGVudC9yZWxlYXNlcy50cworKysgYi9zaXRlL2NvbnRlbnQvcmVsZWFzZXMudHMKQEAgLTgsNiArOCwxNSBAQCBleHBvcnQgY29uc3QgY2hhbmdlbG9nVGl0bGUgPSB7IHpoOiAn5pu05paw5pel5b+XJywgZW46ICdDaGFuZ2Vsb2cnIH07CiAKIC8vIFRoZSBzaW5nbGUgc291cmNlIGZvciB0aGUgd2Vic2l0ZSBhbmQgdGhlIHBhY2thZ2VkIHVwZGF0ZSBtYW5pZmVzdC4KIGV4cG9ydCBjb25zdCByZWxlYXNlczogUmVsZWFzZVtdID0gWworICB7CisgICAgdmVyc2lvbjogJzEuOC45JywgZGF0ZTogJzIwMjYtMTItMjcnLAorICAgIG5vdGVzOiB7CisgICAgICB6aDogWyflh4/lsJEgQUkg5a+56K+d57Si5byV5Lit5pyq5Y+Y5YyW5p2h55uu55qE5pWw5o2u5bqT5YaZ5YWl77yM5bm25b+955WlIENvZGV4IFNRTGl0ZSDlhbHkuqvlhoXlrZjmlofku7bpgKDmiJDnmoTph43lpI3liLfmlrDjgIInLAorICAgICAgICAn5rKh5pyJ5Y23IFVVSUQg55qE5aSW572u56OB55uY546w5Zyo5Y+v5L2/55So5YiG5Yy6IFVVSUQg5bu656uL57Si5byV44CCJ10sCisgICAgICBlbjogWydBdm9pZCB1bm5lY2Vzc2FyeSBkYXRhYmFzZSB3cml0ZXMgZm9yIHVuY2hhbmdlZCBBSSB0b3BpY3MgYW5kIHJlcGVhdGVkIHJlZnJlc2hlcyBmcm9tIENvZGV4IFNRTGl0ZSBzaGFyZWQtbWVtb3J5IGV2ZW50cy4nLAorICAgICAgICAnSW5kZXggZXh0ZXJuYWwgZHJpdmVzIHdpdGhvdXQgYSB2b2x1bWUgVVVJRCB1c2luZyB0aGVpciBwYXJ0aXRpb24gVVVJRCB3aGVuIGF2YWlsYWJsZS4nXSwKKyAgICB9LAorICB9LAogICB7CiAgICAgdmVyc2lvbjogJzEuOC44JywgZGF0ZTogJzIwMjYtMTItMTgnLAogICAgIG5vdGVzOiB7Cg==' | git apply --index
+          git diff --cached --check
+          export GIT_AUTHOR_NAME='Cloud Sync' GIT_AUTHOR_EMAIL='cloud-sync@users.noreply.github.com' GIT_COMMITTER_NAME='Cloud Sync' GIT_COMMITTER_EMAIL='cloud-sync@users.noreply.github.com'
+          export GIT_AUTHOR_DATE='2026-12-27T10:00:00Z' GIT_COMMITTER_DATE='2026-12-27T10:00:00Z'
+          tree="$(git write-tree)"
+          commit="$(printf '%s\n' 'Merge upstream oil-find and prepare Oil Spotlight 1.8.9' | git commit-tree "$tree" -p "$base" -p "$upstream")"
+          test "$commit" = "$expected"
+          git merge --abort
+          git checkout --detach "$commit"
+          test "$(git rev-parse HEAD)" = "$expected"
+          test -z "$(git status --porcelain)"
+          printf 'Validated candidate %s\n' "$commit"
+      - name: Verify prior successful run and exact artifact before any write
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/oil-verified-release"
+          mkdir -m 700 "$dir"
+          gh api repos/Sigurd-git/Fast-Spotlight/actions/runs/52092579359 > "$dir/run.json"
+          gh api repos/Sigurd-git/Fast-Spotlight/actions/runs/52092579359/jobs > "$dir/jobs.json"
+          gh api repos/Sigurd-git/Fast-Spotlight/actions/artifacts/18041795481 > "$dir/artifact.json"
+          python3 - "$dir" <<'PY'
+          import json, pathlib, sys
+          d=pathlib.Path(sys.argv[1])
+          r=json.loads((d/'run.json').read_text()); j=json.loads((d/'jobs.json').read_text()); a=json.loads((d/'artifact.json').read_text())
+          assert r['id']==52092579359 and r['run_attempt']==2 and r['status']=='completed' and r['conclusion']=='success'
+          assert r['head_sha']=='cc6a7a4e79a51d7c1b8a003f267d1ec6a51530bf'
+          assert r['head_branch']=='automation/oil-spotlight-dry-run-20261227'
+          jobs={x['name']:x for x in j['jobs']}
+          for name in ('build-and-test','signing','package'):
+              assert jobs[name]['status']=='completed' and jobs[name]['conclusion']=='success'
+          assert jobs['package']['id']==161650631384
+          assert a['id']==18041795481 and a['workflow_run']['id']==52092579359 and a['name']=='oil-spotlight-signed-dry-run-1.8.9'
+          assert a['expired'] is False and a['size_in_bytes']==3000910 and a['digest']=='sha256:c30dedafebd6dd26493a372959840b0bbce8d64bae454e616cd98777072802ee'
+          PY
+          gh api repos/Sigurd-git/Fast-Spotlight/actions/artifacts/18041795481/zip > "$dir/artifact.zip"
+          echo "c30dedafebd6dd26493a372959840b0bbce8d64bae454e616cd98777072802ee  $dir/artifact.zip" | sha256sum --check --strict
+          python3 - "$dir" <<'PY'
+          import hashlib, json, pathlib, plistlib, sys, zipfile
+          d=pathlib.Path(sys.argv[1]); names={'candidate-sha.txt','oil-spotlight-1.8.9.dmg','oil-spotlight-update.json'}
+          with zipfile.ZipFile(d/'artifact.zip') as z:
+              files=z.infolist()
+              assert len(files)==3 and {x.filename for x in files}==names
+              assert all(not x.is_dir() and 0<x.file_size<=20_000_000 for x in files)
+              for n in names: (d/n).write_bytes(z.read(n))
+          assert (d/'candidate-sha.txt').read_text().strip()=='11d94690094964c671cc4b7791e9350ccd37e038'
+          m=json.loads((d/'oil-spotlight-update.json').read_bytes())
+          info=plistlib.loads(pathlib.Path('Resources/Info.plist').read_bytes())
+          dmg=d/'oil-spotlight-1.8.9.dmg'
+          assert m['version']=='1.8.9'==info['CFBundleShortVersionString']
+          assert m['build']==29==int(info['CFBundleVersion'])
+          assert info['OilFindUpdateChannel']=='spotlight-fork'
+          assert m['minimumSystemVersion']==info['LSMinimumSystemVersion']
+          assert m['url']=='https://github.com/Sigurd-git/Fast-Spotlight/releases/download/spotlight-v1.8.9/oil-spotlight-1.8.9.dmg'
+          assert m['size']==dmg.stat().st_size
+          assert m['sha256']==hashlib.sha256(dmg.read_bytes()).hexdigest()=='ceb68225eaabd24f602fdedd25de00f3fa57fd9301673a0bc13d2a432df2f39b'
+          assert (d/'oil-spotlight-update.json').stat().st_size<=1048576
+          assert m['notes']['zh'] and m['notes']['en']
+          for lang in ('zh','en'):
+              assert isinstance(m['notes'][lang],list) and all(isinstance(x,str) for x in m['notes'][lang])
+          (d/'notes.md').write_text('\n'.join('- '+x for x in m['notes']['zh'])+'\n\n'+'\n'.join('- '+x for x in m['notes']['en'])+'\n')
+          print('Verified exact candidate, signed DMG digest, and manifest.')
+          PY
+      - name: Fast-forward main and create the immutable release tag
+        run: |
+          set -euo pipefail
+          base='7601df3d6eaf5fa94b22755872db325ba585c4ee'
+          upstream='3e84945877fbcab9b568caee4f515eff3578b9cb'
+          expected='11d94690094964c671cc4b7791e9350ccd37e038'
+          tag=spotlight-v1.8.9
+          test "$GITHUB_REPOSITORY" = Sigurd-git/Fast-Spotlight
+          test "$(git rev-parse HEAD)" = "$expected"
+          test "$(git rev-parse HEAD^1)" = "$base"
+          test "$(git rev-parse HEAD^2)" = "$upstream"
+          git merge-base --is-ancestor "$base" "$expected"
+          gh auth setup-git
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$base"
+          test "$(git ls-remote https://github.com/oil-oil/oil-find.git refs/heads/main | cut -f1)" = "$upstream"
+          test -z "$(git ls-remote --refs origin "refs/tags/$tag")"
+          gh api --paginate repos/Sigurd-git/Fast-Spotlight/releases?per_page=100 --jq '.[].tag_name' > "$RUNNER_TEMP/release-tags.txt"
+          if grep -Fxq "$tag" "$RUNNER_TEMP/release-tags.txt"; then exit 1; fi
+          git tag "$tag" "$expected"
+          git push --atomic origin "$expected:refs/heads/main" "refs/tags/$tag:refs/tags/$tag"
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$expected"
+          test "$(git ls-remote --refs origin "refs/tags/$tag" | cut -f1)" = "$expected"
+      - name: Stage the verified artifacts in a draft, verify, then publish
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/oil-verified-release"
+          tag=spotlight-v1.8.9
+          expected='11d94690094964c671cc4b7791e9350ccd37e038'
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$expected"
+          test "$(git ls-remote --refs origin "refs/tags/$tag" | cut -f1)" = "$expected"
+          gh release create "$tag" "$dir/oil-spotlight-1.8.9.dmg" "$dir/oil-spotlight-update.json" --verify-tag --draft --title 'Oil Spotlight 1.8.9' --notes-file "$dir/notes.md"
+          gh api --paginate repos/Sigurd-git/Fast-Spotlight/releases?per_page=100 --jq '.[] | select(.tag_name=="spotlight-v1.8.9")' > "$dir/draft.json"
+          cat > "$dir/verify-release.py" <<'PY'
+          import hashlib, json, pathlib, sys
+          d=pathlib.Path(sys.argv[1]); state=sys.argv[2]
+          r=json.loads((d/(state+'.json')).read_text())
+          assert r['tag_name']=='spotlight-v1.8.9' and r['draft']==(state=='draft') and r['prerelease'] is False
+          names={'oil-spotlight-1.8.9.dmg','oil-spotlight-update.json'}
+          assert len(r['assets'])==2 and {a['name'] for a in r['assets']}==names
+          for a in r['assets']:
+              p=d/a['name']
+              assert a['state']=='uploaded' and a['size']==p.stat().st_size
+              assert a['digest']=='sha256:'+hashlib.sha256(p.read_bytes()).hexdigest()
+              assert a['browser_download_url']=='https://github.com/Sigurd-git/Fast-Spotlight/releases/download/spotlight-v1.8.9/'+a['name']
+          PY
+          python3 "$dir/verify-release.py" "$dir" draft
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$expected"
+          test "$(git ls-remote --refs origin "refs/tags/$tag" | cut -f1)" = "$expected"
+          gh release edit "$tag" --draft=false --latest
+          gh api repos/Sigurd-git/Fast-Spotlight/releases/tags/"$tag" > "$dir/public.json"
+          python3 "$dir/verify-release.py" "$dir" public
+          echo 'Verified release 1.8.9 public assets and exact tag.'
