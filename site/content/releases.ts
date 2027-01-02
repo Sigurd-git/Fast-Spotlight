@@ -9,6 +9,13 @@ export const changelogTitle = { zh: '更新日志', en: 'Changelog' };
 // The single source for the website and the packaged update manifest.
 export const releases: Release[] = [
   {
+    version: '1.8.10', date: '2027-01-02',
+    notes: {
+      zh: ['搜索框支持 ⌘Z 撤销和 ⇧⌘Z 重做文字编辑；点击搜索框或按左右方向键时退出结果浏览模式。', '保留 Oil Spotlight 的 ⌘⌫ 清空搜索行为，文件删除仍通过右键菜单。'],
+      en: ['Undo and redo search text edits with ⌘Z and ⇧⌘Z; clicking the search editor or moving left/right exits result browsing.', 'Preserve Oil Spotlight’s ⌘Delete clear-search behavior; files can still be moved to Trash through the context menu.'],
+    },
+  },
+  {
     version: '1.8.9', date: '2026-12-27',
     notes: {
       zh: ['减少 AI 对话索引中未变化条目的数据库写入，并忽略 Codex SQLite 共享内存文件造成的重复刷新。',

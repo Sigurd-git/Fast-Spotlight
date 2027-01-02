@@ -209,6 +209,7 @@ final class SearchViewController: NSViewController, NSWindowDelegate, NSMenuDele
         syntax.onExample = { [weak self] example in
             guard let self else { return }; self.setBrowsing(false); self.searchField.text = example; self.toggleSyntax(false); self.searchField.focus(); self.startSearch()
         }
+        searchField.editor.onMouseDown = { [weak self] in self?.setBrowsing(false) }
         searchField.onSelectionChange = { [weak self] in self?.refreshDiagnostics() }
         searchField.onChange = { [weak self] in
             self?.clearedRecentQuery = nil
@@ -624,10 +625,18 @@ final class SearchViewController: NSViewController, NSWindowDelegate, NSMenuDele
         let command = flags.contains(.command), shift = flags.contains(.shift)
         if searchField.editor.hasMarkedText() { return false }
         let key = event.charactersIgnoringModifiers?.lowercased() ?? ""
+        // Oil Spotlight deliberately clears the query here, never sends a result to Trash.
         if (event.keyCode == 51 || key == "k") && modifiers == .command {
             searchField.clearText(); return true
         }
         // A nonactivating panel has no Edit menu to dispatch text shortcuts.
+        if key == "z", modifiers == .command || modifiers == [.command, .shift],
+           let editor = searchField.input.currentEditor() {
+            setBrowsing(false)
+            if shift { editor.undoManager?.redo() } else { editor.undoManager?.undo() }
+            return true
+        }
+        if event.keyCode == 123 || event.keyCode == 124 { setBrowsing(false) }
         if modifiers == .command, let editor = searchField.input.currentEditor() {
             switch key {
             case "a": editor.selectAll(nil); setBrowsing(false); return true

@@ -231,6 +231,32 @@ final class MultiSelectionAndActionsTests: XCTestCase {
         XCTAssertEqual(NSPasteboard.general.string(forType: .string), "item")
     }
 
+    func testUndoAndRedoSearchTypingWithoutRecyclingResults() throws {
+        let (root, store, _) = try makeFixture()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let (controller, panel, _) = try makeController(store: store)
+        defer { panel.close() }
+        controller.recycleItems = { _, _ in XCTFail("Search editing must not recycle files") }
+        controller.searchField.focus(selectAll: true)
+        let editor = try XCTUnwrap(controller.searchField.input.currentEditor() as? NSTextView)
+        editor.breakUndoCoalescing()
+        editor.insertText("query", replacementRange: editor.selectedRange())
+        editor.breakUndoCoalescing()
+        XCTAssertEqual(editor.string, "query")
+        XCTAssertTrue(panel.performKeyEquivalent(with: key(6, characters: "z", flags: .command)))
+        XCTAssertEqual(editor.string, "item")
+        XCTAssertTrue(panel.performKeyEquivalent(with: key(6, characters: "z", flags: [.command, .shift])))
+        XCTAssertEqual(editor.string, "query")
+        controller.results.onPointerSelection?()
+        XCTAssertTrue(controller.browsingResults)
+        _ = controller.handleKey(key(123))
+        XCTAssertFalse(controller.browsingResults)
+        controller.results.onPointerSelection?()
+        XCTAssertTrue(controller.handleKey(key(51, flags: .command)))
+        XCTAssertEqual(controller.searchField.text, "")
+        XCTAssertFalse(controller.browsingResults)
+    }
+
     func testBatchTrashRealRecycleAndPartialFailureHandling() throws {
         let (root, store, _) = try makeFixture(count: 6)
         defer { try? FileManager.default.removeItem(at: root) }
@@ -246,6 +272,8 @@ final class MultiSelectionAndActionsTests: XCTestCase {
             XCTAssertTrue(NSApp.sendAction(try XCTUnwrap(item.action), to: item.target, from: item))
         }
 
+        // Recycling can temporarily take key status while the run loop is waiting.
+        controller.hidePanel = nil
         // Select rows 1..3 and trash them with real NSWorkspace.shared.recycle.
         controller.results.select(1)
         XCTAssertTrue(controller.handleKey(key(125, flags: .shift)))

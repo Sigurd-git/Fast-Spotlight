@@ -42,6 +42,7 @@ Automatic update checks are on by default. You can also choose **Check for Updat
 | <kbd>⇧⌘C</kbd> | Copy a file name |
 | <kbd>⌘⌫</kbd> | Clear the search field. Use the context menu to delete a file or clipboard entry. |
 | <kbd>⌘K</kbd> | Clear the search field and keep typing |
+| <kbd>⌘Z / ⇧⌘Z</kbd> | Undo / redo search text edits |
 | <kbd>⌘/</kbd> | Open the search syntax reference |
 | <kbd>⌘⇧4 / ⌃⇧⌘4</kbd> | Capture and edit / capture and copy |
 
