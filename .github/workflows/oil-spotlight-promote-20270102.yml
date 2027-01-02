@@ -1,0 +1,175 @@
+name: Promote fully verified Oil Spotlight 1.8.10
+on:
+  push:
+    branches:
+      - automation/oil-spotlight-promote-20270102
+    paths:
+      - .github/workflows/oil-spotlight-promote-20270102.yml
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: oil-spotlight-release-promotion-1.8.10
+  cancel-in-progress: false
+
+jobs:
+  promote:
+    if: github.repository == 'Sigurd-git/Fast-Spotlight'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: Sigurd-git/Fast-Spotlight
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Reconstruct the immutable tested commit
+        run: |
+          set -euo pipefail
+          base='11d94690094964c671cc4b7791e9350ccd37e038'
+          upstream='5db41ede113b34adb6502b411108ce30ab601ce5'
+          expected='5e032de96c693dabd2d8cdab0aebde82c13478dd'
+          test "$GITHUB_REPOSITORY" = Sigurd-git/Fast-Spotlight
+          test "$GITHUB_REF" = refs/heads/automation/oil-spotlight-promote-20270102
+          git fetch --no-tags origin main
+          test "$(git rev-parse origin/main)" = "$base"
+          git fetch --no-tags https://github.com/oil-oil/oil-find.git main
+          test "$(git rev-parse FETCH_HEAD)" = "$upstream"
+          git checkout --detach "$base"
+          git config user.name 'Cloud Sync'
+          git config user.email 'cloud-sync@users.noreply.github.com'
+          # Reconstruct the reviewed full conflict-resolution patch against the frozen base.
+          python3 -c 'import base64,sys; sys.stdout.buffer.write(base64.b64decode(sys.argv[1]))' 'ZGlmZiAtLWdpdCBhL1JFQURNRS5tZCBiL1JFQURNRS5tZAppbmRleCAwNzUwY2Q3Li5lNTY2ZDFhIDEwMDY0NAotLS0gYS9SRUFETUUubWQKKysrIGIvUkVBRE1FLm1kCkBAIC00Miw2ICs0Miw3IEBAIEF1dG9tYXRpYyB1cGRhdGUgY2hlY2tzIGFyZSBvbiBieSBkZWZhdWx0LiBZb3UgY2FuIGFsc28gY2hvb3NlICoqQ2hlY2sgZm9yIFVwZGF0CiB8IDxrYmQ+4oen4oyYQzwva2JkPiB8IENvcHkgYSBmaWxlIG5hbWUgfAogfCA8a2JkPuKMmOKMqzwva2JkPiB8IENsZWFyIHRoZSBzZWFyY2ggZmllbGQuIFVzZSB0aGUgY29udGV4dCBtZW51IHRvIGRlbGV0ZSBhIGZpbGUgb3IgY2xpcGJvYXJkIGVudHJ5LiB8CiB8IDxrYmQ+4oyYSzwva2JkPiB8IENsZWFyIHRoZSBzZWFyY2ggZmllbGQgYW5kIGtlZXAgdHlwaW5nIHwKK3wgPGtiZD7ijJhaIC8g4oen4oyYWjwva2JkPiB8IFVuZG8gLyByZWRvIHNlYXJjaCB0ZXh0IGVkaXRzIHwKIHwgPGtiZD7ijJgvPC9rYmQ+IHwgT3BlbiB0aGUgc2VhcmNoIHN5bnRheCByZWZlcmVuY2UgfAogfCA8a2JkPuKMmOKHpzQgLyDijIPih6fijJg0PC9rYmQ+IHwgQ2FwdHVyZSBhbmQgZWRpdCAvIGNhcHR1cmUgYW5kIGNvcHkgfAogCmRpZmYgLS1naXQgYS9SRUFETUUuemgtQ04ubWQgYi9SRUFETUUuemgtQ04ubWQKaW5kZXggNTNkZTFhNC4uNDc1YzU1ZSAxMDA2NDQKLS0tIGEvUkVBRE1FLnpoLUNOLm1kCisrKyBiL1JFQURNRS56aC1DTi5tZApAQCAtNDIsNiArNDIsNyBAQCBPaWwgU3BvdGxpZ2h0IOmAgueUqOS6jui/kOihjCAqKm1hY09TIDE0IOaIluabtOaWsOeJiOacrOeahCBBcHBsZSDoiq/niYcgTWFjKioKIHwgPGtiZD7ih6fijJhDPC9rYmQ+IHwg5aSN5Yi25paH5Lu25ZCNIHwKIHwgPGtiZD7ijJjijKs8L2tiZD4gfCDmuIXnqbrmkJzntKLmoYbjgILmlofku7bmiJbliarotLTmnb/mnaHnm67lj6/ku47lj7PplK7oj5zljZXliKDpmaTjgIIgfAogfCA8a2JkPuKMmEs8L2tiZD4gfCDmuIXnqbrmkJzntKLmoYblubbnu6fnu63ovpPlhaUgfAorfCA8a2JkPuKMmFogLyDih6fijJhaPC9rYmQ+IHwg5pKk6ZSAIC8g6YeN5YGa5pCc57Si5paH5a2X57yW6L6RIHwKIHwgPGtiZD7ijJgvPC9rYmQ+IHwg5p+l55yL5pCc57Si6K+t5rOVIHwKIHwgPGtiZD7ijJjih6c0IC8g4oyD4oen4oyYNDwva2JkPiB8IOaIquWbvuW5tue8lui+kSAvIOaIquWbvuWQjuebtOaOpeWkjeWItiB8CiAKZGlmZiAtLWdpdCBhL1Jlc291cmNlcy9JbmZvLnBsaXN0IGIvUmVzb3VyY2VzL0luZm8ucGxpc3QKaW5kZXggZDRlYjI4Yy4uMTkzMmU0NiAxMDA2NDQKLS0tIGEvUmVzb3VyY2VzL0luZm8ucGxpc3QKKysrIGIvUmVzb3VyY2VzL0luZm8ucGxpc3QKQEAgLTE1LDcgKzE1LDcgQEAKIAk8a2V5PkNGQnVuZGxlUGFja2FnZVR5cGU8L2tleT4KIAk8c3RyaW5nPkFQUEw8L3N0cmluZz4KIAk8a2V5PkNGQnVuZGxlU2hvcnRWZXJzaW9uU3RyaW5nPC9rZXk+Ci0JPHN0cmluZz4xLjguOTwvc3RyaW5nPgorCTxzdHJpbmc+MS44LjEwPC9zdHJpbmc+CiAJPGtleT5DRkJ1bmRsZVVSTFR5cGVzPC9rZXk+CiAJPGFycmF5PgogCQk8ZGljdD4KQEAgLTI4LDcgKzI4LDcgQEAKIAkJPC9kaWN0PgogCTwvYXJyYXk+CiAJPGtleT5DRkJ1bmRsZVZlcnNpb248L2tleT4KLQk8c3RyaW5nPjI5PC9zdHJpbmc+CisJPHN0cmluZz4zMDwvc3RyaW5nPgogCTxrZXk+TFNBcHBsaWNhdGlvbkNhdGVnb3J5VHlwZTwva2V5PgogCTxzdHJpbmc+cHVibGljLmFwcC1jYXRlZ29yeS51dGlsaXRpZXM8L3N0cmluZz4KIAk8a2V5PkxTTWluaW11bVN5c3RlbVZlcnNpb248L2tleT4KZGlmZiAtLWdpdCBhL1NvdXJjZXMvT2lsRmluZEFwcC9TZWFyY2hGaWVsZC5zd2lmdCBiL1NvdXJjZXMvT2lsRmluZEFwcC9TZWFyY2hGaWVsZC5zd2lmdAppbmRleCA1NDM1NjgxLi4wZjMwNDgxIDEwMDY0NAotLS0gYS9Tb3VyY2VzL09pbEZpbmRBcHAvU2VhcmNoRmllbGQuc3dpZnQKKysrIGIvU291cmNlcy9PaWxGaW5kQXBwL1NlYXJjaEZpZWxkLnN3aWZ0CkBAIC0zLDYgKzMsMTEgQEAgaW1wb3J0IFF1YXJ0ekNvcmUKIAogZmluYWwgY2xhc3MgU2VhcmNoRWRpdG9yOiBOU1RleHRWaWV3IHsKICAgICB2YXIgaGFuZGxlS2V5OiAoKE5TRXZlbnQpIC0+IEJvb2wpPworICAgIHZhciBvbk1vdXNlRG93bjogKCgpIC0+IFZvaWQpPworICAgIG92ZXJyaWRlIGZ1bmMgbW91c2VEb3duKHdpdGggZXZlbnQ6IE5TRXZlbnQpIHsKKyAgICAgICAgb25Nb3VzZURvd24/KCkKKyAgICAgICAgc3VwZXIubW91c2VEb3duKHdpdGg6IGV2ZW50KQorICAgIH0KICAgICBvdmVycmlkZSBmdW5jIGtleURvd24od2l0aCBldmVudDogTlNFdmVudCkgewogICAgICAgICBpZiAhaGFzTWFya2VkVGV4dCgpLCBoYW5kbGVLZXk/KGV2ZW50KSA9PSB0cnVlIHsgcmV0dXJuIH0KICAgICAgICAgc3VwZXIua2V5RG93bih3aXRoOiBldmVudCkKQEAgLTUzLDcgKzU4LDcgQEAgZmluYWwgY2xhc3MgU2VhcmNoRmllbGQ6IEZsaXBwZWRWaWV3LCBOU1RleHRGaWVsZERlbGVnYXRlIHsKICAgICAgICAgaW5wdXQubGluZUJyZWFrTW9kZSA9IC5ieUNsaXBwaW5nCiAgICAgICAgIGlucHV0LnBsYWNlaG9sZGVyQXR0cmlidXRlZFN0cmluZyA9IE5TQXR0cmlidXRlZFN0cmluZyhzdHJpbmc6IHBsYWNlaG9sZGVyID8/IEwxMG4udGV4dCgicGxhY2Vob2xkZXIiKSwgYXR0cmlidXRlczogWy5mb250OiBpbnB1dC5mb250ISwgLmZvcmVncm91bmRDb2xvcjogTlNDb2xvci5wbGFjZWhvbGRlclRleHRDb2xvcl0pCiAgICAgICAgIGlucHV0LmRlbGVnYXRlID0gc2VsZgotICAgICAgICBlZGl0b3IuaXNGaWVsZEVkaXRvciA9IHRydWUKKyAgICAgICAgZWRpdG9yLmlzRmllbGRFZGl0b3IgPSB0cnVlOyBlZGl0b3IuYWxsb3dzVW5kbyA9IHRydWUKICAgICAgICAgc2VsZWN0aW9uT2JzZXJ2ZXIgPSBOb3RpZmljYXRpb25DZW50ZXIuZGVmYXVsdC5hZGRPYnNlcnZlcihmb3JOYW1lOiBOU1RleHRWaWV3LmRpZENoYW5nZVNlbGVjdGlvbk5vdGlmaWNhdGlvbiwgb2JqZWN0OiBlZGl0b3IsIHF1ZXVlOiAubWFpbikgeyBbd2VhayBzZWxmXSBfIGluIHNlbGY/Lm9uU2VsZWN0aW9uQ2hhbmdlPygpIH0KICAgICAgICAgZWRpdG9yLmhhbmRsZUtleSA9IHsgW3dlYWsgc2VsZl0gZXZlbnQgaW4gc2VsZj8ub25LZXk/KGV2ZW50KSA/PyBmYWxzZSB9CiAgICAgICAgIHJlY2VudC5pc0JvcmRlcmVkID0gZmFsc2U7IHJlY2VudC5pbWFnZSA9IFRoZW1lLnN5bWJvbCgiY2xvY2siLCBzaXplOiAxNSwgd2VpZ2h0OiAucmVndWxhcikKZGlmZiAtLWdpdCBhL1NvdXJjZXMvT2lsRmluZEFwcC9TZWFyY2hQYW5lbC5zd2lmdCBiL1NvdXJjZXMvT2lsRmluZEFwcC9TZWFyY2hQYW5lbC5zd2lmdAppbmRleCAwMDYyZTc2Li45YjNlMzNjIDEwMDY0NAotLS0gYS9Tb3VyY2VzL09pbEZpbmRBcHAvU2VhcmNoUGFuZWwuc3dpZnQKKysrIGIvU291cmNlcy9PaWxGaW5kQXBwL1NlYXJjaFBhbmVsLnN3aWZ0CkBAIC04Niw4ICs4Niw4IEBAIGZpbmFsIGNsYXNzIFNlYXJjaFBhbmVsOiBOU1BhbmVsIHsKICAgICBwcml2YXRlKHNldCkgdmFyIG9wZW5GYWlsdXJlTm90aWNlOiBOU1BhbmVsPwogICAgIG92ZXJyaWRlIHZhciBjYW5CZWNvbWVLZXk6IEJvb2wgeyB0cnVlIH0KICAgICBvdmVycmlkZSB2YXIgY2FuQmVjb21lTWFpbjogQm9vbCB7IGZhbHNlIH0KLSAgICBpbml0KHNuYXBzaG90OiBCb29sID0gZmFsc2UpIHsKLSAgICAgICAgc2VhcmNoQ29udHJvbGxlciA9IFNlYXJjaFZpZXdDb250cm9sbGVyKHNuYXBzaG90OiBzbmFwc2hvdCkKKyAgICBpbml0KHNuYXBzaG90OiBCb29sID0gZmFsc2UsIHByZWZlcmVuY2VzOiBVc2VyRGVmYXVsdHMgPSAuc3RhbmRhcmQpIHsKKyAgICAgICAgc2VhcmNoQ29udHJvbGxlciA9IFNlYXJjaFZpZXdDb250cm9sbGVyKHNuYXBzaG90OiBzbmFwc2hvdCwgcHJlZmVyZW5jZXM6IHByZWZlcmVuY2VzKQogICAgICAgICBzdXBlci5pbml0KGNvbnRlbnRSZWN0OiBOU1JlY3Qob3JpZ2luOiAuemVybywgc2l6ZTogVGhlbWUucGFuZWxTaXplKSwgc3R5bGVNYXNrOiBbLmJvcmRlcmxlc3MsIC5ub25hY3RpdmF0aW5nUGFuZWxdLCBiYWNraW5nOiAuYnVmZmVyZWQsIGRlZmVyOiBmYWxzZSkKICAgICAgICAgbGV2ZWwgPSAuZmxvYXRpbmc7IGNvbGxlY3Rpb25CZWhhdmlvciA9IFsuY2FuSm9pbkFsbFNwYWNlcywgLmZ1bGxTY3JlZW5BdXhpbGlhcnksIC5pZ25vcmVzQ3ljbGVdCiAgICAgICAgIGlzTW92YWJsZSA9IGZhbHNlOyBoaWRlc09uRGVhY3RpdmF0ZSA9IGZhbHNlOyBpc09wYXF1ZSA9IGZhbHNlOyBiYWNrZ3JvdW5kQ29sb3IgPSAuY2xlYXI7IGhhc1NoYWRvdyA9IHRydWUKZGlmZiAtLWdpdCBhL1NvdXJjZXMvT2lsRmluZEFwcC9TZWFyY2hWaWV3Q29udHJvbGxlci5zd2lmdCBiL1NvdXJjZXMvT2lsRmluZEFwcC9TZWFyY2hWaWV3Q29udHJvbGxlci5zd2lmdAppbmRleCAwODI1M2JhLi45MGM2OGE5IDEwMDY0NAotLS0gYS9Tb3VyY2VzL09pbEZpbmRBcHAvU2VhcmNoVmlld0NvbnRyb2xsZXIuc3dpZnQKKysrIGIvU291cmNlcy9PaWxGaW5kQXBwL1NlYXJjaFZpZXdDb250cm9sbGVyLnN3aWZ0CkBAIC0yMDksNiArMjA5LDcgQEAgZmluYWwgY2xhc3MgU2VhcmNoVmlld0NvbnRyb2xsZXI6IE5TVmlld0NvbnRyb2xsZXIsIE5TV2luZG93RGVsZWdhdGUsIE5TTWVudURlbGUKICAgICAgICAgc3ludGF4Lm9uRXhhbXBsZSA9IHsgW3dlYWsgc2VsZl0gZXhhbXBsZSBpbgogICAgICAgICAgICAgZ3VhcmQgbGV0IHNlbGYgZWxzZSB7IHJldHVybiB9OyBzZWxmLnNldEJyb3dzaW5nKGZhbHNlKTsgc2VsZi5zZWFyY2hGaWVsZC50ZXh0ID0gZXhhbXBsZTsgc2VsZi50b2dnbGVTeW50YXgoZmFsc2UpOyBzZWxmLnNlYXJjaEZpZWxkLmZvY3VzKCk7IHNlbGYuc3RhcnRTZWFyY2goKQogICAgICAgICB9CisgICAgICAgIHNlYXJjaEZpZWxkLmVkaXRvci5vbk1vdXNlRG93biA9IHsgW3dlYWsgc2VsZl0gaW4gc2VsZj8uc2V0QnJvd3NpbmcoZmFsc2UpIH0KICAgICAgICAgc2VhcmNoRmllbGQub25TZWxlY3Rpb25DaGFuZ2UgPSB7IFt3ZWFrIHNlbGZdIGluIHNlbGY/LnJlZnJlc2hEaWFnbm9zdGljcygpIH0KICAgICAgICAgc2VhcmNoRmllbGQub25DaGFuZ2UgPSB7IFt3ZWFrIHNlbGZdIGluCiAgICAgICAgICAgICBzZWxmPy5jbGVhcmVkUmVjZW50UXVlcnkgPSBuaWwKQEAgLTYyNCwxMCArNjI1LDE4IEBAIGZpbmFsIGNsYXNzIFNlYXJjaFZpZXdDb250cm9sbGVyOiBOU1ZpZXdDb250cm9sbGVyLCBOU1dpbmRvd0RlbGVnYXRlLCBOU01lbnVEZWxlCiAgICAgICAgIGxldCBjb21tYW5kID0gZmxhZ3MuY29udGFpbnMoLmNvbW1hbmQpLCBzaGlmdCA9IGZsYWdzLmNvbnRhaW5zKC5zaGlmdCkKICAgICAgICAgaWYgc2VhcmNoRmllbGQuZWRpdG9yLmhhc01hcmtlZFRleHQoKSB7IHJldHVybiBmYWxzZSB9CiAgICAgICAgIGxldCBrZXkgPSBldmVudC5jaGFyYWN0ZXJzSWdub3JpbmdNb2RpZmllcnM/Lmxvd2VyY2FzZWQoKSA/PyAiIgorICAgICAgICAvLyBPaWwgU3BvdGxpZ2h0IGRlbGliZXJhdGVseSBjbGVhcnMgdGhlIHF1ZXJ5IGhlcmUsIG5ldmVyIHNlbmRzIGEgcmVzdWx0IHRvIFRyYXNoLgogICAgICAgICBpZiAoZXZlbnQua2V5Q29kZSA9PSA1MSB8fCBrZXkgPT0gImsiKSAmJiBtb2RpZmllcnMgPT0gLmNvbW1hbmQgewogICAgICAgICAgICAgc2VhcmNoRmllbGQuY2xlYXJUZXh0KCk7IHJldHVybiB0cnVlCiAgICAgICAgIH0KICAgICAgICAgLy8gQSBub25hY3RpdmF0aW5nIHBhbmVsIGhhcyBubyBFZGl0IG1lbnUgdG8gZGlzcGF0Y2ggdGV4dCBzaG9ydGN1dHMuCisgICAgICAgIGlmIGtleSA9PSAieiIsIG1vZGlmaWVycyA9PSAuY29tbWFuZCB8fCBtb2RpZmllcnMgPT0gWy5jb21tYW5kLCAuc2hpZnRdLAorICAgICAgICAgICBsZXQgZWRpdG9yID0gc2VhcmNoRmllbGQuaW5wdXQuY3VycmVudEVkaXRvcigpIHsKKyAgICAgICAgICAgIHNldEJyb3dzaW5nKGZhbHNlKQorICAgICAgICAgICAgaWYgc2hpZnQgeyBlZGl0b3IudW5kb01hbmFnZXI/LnJlZG8oKSB9IGVsc2UgeyBlZGl0b3IudW5kb01hbmFnZXI/LnVuZG8oKSB9CisgICAgICAgICAgICByZXR1cm4gdHJ1ZQorICAgICAgICB9CisgICAgICAgIGlmIGV2ZW50LmtleUNvZGUgPT0gMTIzIHx8IGV2ZW50LmtleUNvZGUgPT0gMTI0IHsgc2V0QnJvd3NpbmcoZmFsc2UpIH0KICAgICAgICAgaWYgbW9kaWZpZXJzID09IC5jb21tYW5kLCBsZXQgZWRpdG9yID0gc2VhcmNoRmllbGQuaW5wdXQuY3VycmVudEVkaXRvcigpIHsKICAgICAgICAgICAgIHN3aXRjaCBrZXkgewogICAgICAgICAgICAgY2FzZSAiYSI6IGVkaXRvci5zZWxlY3RBbGwobmlsKTsgc2V0QnJvd3NpbmcoZmFsc2UpOyByZXR1cm4gdHJ1ZQpkaWZmIC0tZ2l0IGEvVGVzdHMvT2lsRmluZFVJVGVzdHMvTXVsdGlTZWxlY3Rpb25BbmRBY3Rpb25zVGVzdHMuc3dpZnQgYi9UZXN0cy9PaWxGaW5kVUlUZXN0cy9NdWx0aVNlbGVjdGlvbkFuZEFjdGlvbnNUZXN0cy5zd2lmdAppbmRleCBiOGYyYTk3Li4xMGExMTZhIDEwMDY0NAotLS0gYS9UZXN0cy9PaWxGaW5kVUlUZXN0cy9NdWx0aVNlbGVjdGlvbkFuZEFjdGlvbnNUZXN0cy5zd2lmdAorKysgYi9UZXN0cy9PaWxGaW5kVUlUZXN0cy9NdWx0aVNlbGVjdGlvbkFuZEFjdGlvbnNUZXN0cy5zd2lmdApAQCAtMjMxLDYgKzIzMSwzMiBAQCBmaW5hbCBjbGFzcyBNdWx0aVNlbGVjdGlvbkFuZEFjdGlvbnNUZXN0czogWENUZXN0Q2FzZSB7CiAgICAgICAgIFhDVEFzc2VydEVxdWFsKE5TUGFzdGVib2FyZC5nZW5lcmFsLnN0cmluZyhmb3JUeXBlOiAuc3RyaW5nKSwgIml0ZW0iKQogICAgIH0KIAorICAgIGZ1bmMgdGVzdFVuZG9BbmRSZWRvU2VhcmNoVHlwaW5nV2l0aG91dFJlY3ljbGluZ1Jlc3VsdHMoKSB0aHJvd3MgeworICAgICAgICBsZXQgKHJvb3QsIHN0b3JlLCBfKSA9IHRyeSBtYWtlRml4dHVyZSgpCisgICAgICAgIGRlZmVyIHsgdHJ5PyBGaWxlTWFuYWdlci5kZWZhdWx0LnJlbW92ZUl0ZW0oYXQ6IHJvb3QpIH0KKyAgICAgICAgbGV0IChjb250cm9sbGVyLCBwYW5lbCwgXykgPSB0cnkgbWFrZUNvbnRyb2xsZXIoc3RvcmU6IHN0b3JlKQorICAgICAgICBkZWZlciB7IHBhbmVsLmNsb3NlKCkgfQorICAgICAgICBjb250cm9sbGVyLnJlY3ljbGVJdGVtcyA9IHsgXywgXyBpbiBYQ1RGYWlsKCJTZWFyY2ggZWRpdGluZyBtdXN0IG5vdCByZWN5Y2xlIGZpbGVzIikgfQorICAgICAgICBjb250cm9sbGVyLnNlYXJjaEZpZWxkLmZvY3VzKHNlbGVjdEFsbDogdHJ1ZSkKKyAgICAgICAgbGV0IGVkaXRvciA9IHRyeSBYQ1RVbndyYXAoY29udHJvbGxlci5zZWFyY2hGaWVsZC5pbnB1dC5jdXJyZW50RWRpdG9yKCkgYXM/IE5TVGV4dFZpZXcpCisgICAgICAgIGVkaXRvci5icmVha1VuZG9Db2FsZXNjaW5nKCkKKyAgICAgICAgZWRpdG9yLmluc2VydFRleHQoInF1ZXJ5IiwgcmVwbGFjZW1lbnRSYW5nZTogZWRpdG9yLnNlbGVjdGVkUmFuZ2UoKSkKKyAgICAgICAgZWRpdG9yLmJyZWFrVW5kb0NvYWxlc2NpbmcoKQorICAgICAgICBYQ1RBc3NlcnRFcXVhbChlZGl0b3Iuc3RyaW5nLCAicXVlcnkiKQorICAgICAgICBYQ1RBc3NlcnRUcnVlKHBhbmVsLnBlcmZvcm1LZXlFcXVpdmFsZW50KHdpdGg6IGtleSg2LCBjaGFyYWN0ZXJzOiAieiIsIGZsYWdzOiAuY29tbWFuZCkpKQorICAgICAgICBYQ1RBc3NlcnRFcXVhbChlZGl0b3Iuc3RyaW5nLCAiaXRlbSIpCisgICAgICAgIFhDVEFzc2VydFRydWUocGFuZWwucGVyZm9ybUtleUVxdWl2YWxlbnQod2l0aDoga2V5KDYsIGNoYXJhY3RlcnM6ICJ6IiwgZmxhZ3M6IFsuY29tbWFuZCwgLnNoaWZ0XSkpKQorICAgICAgICBYQ1RBc3NlcnRFcXVhbChlZGl0b3Iuc3RyaW5nLCAicXVlcnkiKQorICAgICAgICBjb250cm9sbGVyLnJlc3VsdHMub25Qb2ludGVyU2VsZWN0aW9uPygpCisgICAgICAgIFhDVEFzc2VydFRydWUoY29udHJvbGxlci5icm93c2luZ1Jlc3VsdHMpCisgICAgICAgIF8gPSBjb250cm9sbGVyLmhhbmRsZUtleShrZXkoMTIzKSkKKyAgICAgICAgWENUQXNzZXJ0RmFsc2UoY29udHJvbGxlci5icm93c2luZ1Jlc3VsdHMpCisgICAgICAgIGNvbnRyb2xsZXIucmVzdWx0cy5vblBvaW50ZXJTZWxlY3Rpb24/KCkKKyAgICAgICAgWENUQXNzZXJ0VHJ1ZShjb250cm9sbGVyLmhhbmRsZUtleShrZXkoNTEsIGZsYWdzOiAuY29tbWFuZCkpKQorICAgICAgICBYQ1RBc3NlcnRFcXVhbChjb250cm9sbGVyLnNlYXJjaEZpZWxkLnRleHQsICIiKQorICAgICAgICBYQ1RBc3NlcnRGYWxzZShjb250cm9sbGVyLmJyb3dzaW5nUmVzdWx0cykKKyAgICB9CisKICAgICBmdW5jIHRlc3RCYXRjaFRyYXNoUmVhbFJlY3ljbGVBbmRQYXJ0aWFsRmFpbHVyZUhhbmRsaW5nKCkgdGhyb3dzIHsKICAgICAgICAgbGV0IChyb290LCBzdG9yZSwgXykgPSB0cnkgbWFrZUZpeHR1cmUoY291bnQ6IDYpCiAgICAgICAgIGRlZmVyIHsgdHJ5PyBGaWxlTWFuYWdlci5kZWZhdWx0LnJlbW92ZUl0ZW0oYXQ6IHJvb3QpIH0KQEAgLTI0Niw2ICsyNzIsOCBAQCBmaW5hbCBjbGFzcyBNdWx0aVNlbGVjdGlvbkFuZEFjdGlvbnNUZXN0czogWENUZXN0Q2FzZSB7CiAgICAgICAgICAgICBYQ1RBc3NlcnRUcnVlKE5TQXBwLnNlbmRBY3Rpb24odHJ5IFhDVFVud3JhcChpdGVtLmFjdGlvbiksIHRvOiBpdGVtLnRhcmdldCwgZnJvbTogaXRlbSkpCiAgICAgICAgIH0KIAorICAgICAgICAvLyBSZWN5Y2xpbmcgY2FuIHRlbXBvcmFyaWx5IHRha2Uga2V5IHN0YXR1cyB3aGlsZSB0aGUgcnVuIGxvb3AgaXMgd2FpdGluZy4KKyAgICAgICAgY29udHJvbGxlci5oaWRlUGFuZWwgPSBuaWwKICAgICAgICAgLy8gU2VsZWN0IHJvd3MgMS4uMyBhbmQgdHJhc2ggdGhlbSB3aXRoIHJlYWwgTlNXb3Jrc3BhY2Uuc2hhcmVkLnJlY3ljbGUuCiAgICAgICAgIGNvbnRyb2xsZXIucmVzdWx0cy5zZWxlY3QoMSkKICAgICAgICAgWENUQXNzZXJ0VHJ1ZShjb250cm9sbGVyLmhhbmRsZUtleShrZXkoMTI1LCBmbGFnczogLnNoaWZ0KSkpCmRpZmYgLS1naXQgYS9zaXRlL2NvbnRlbnQvcmVsZWFzZXMudHMgYi9zaXRlL2NvbnRlbnQvcmVsZWFzZXMudHMKaW5kZXggNzE2MGYzNC4uYmI5NmVmMyAxMDA2NDQKLS0tIGEvc2l0ZS9jb250ZW50L3JlbGVhc2VzLnRzCisrKyBiL3NpdGUvY29udGVudC9yZWxlYXNlcy50cwpAQCAtOCw2ICs4LDEzIEBAIGV4cG9ydCBjb25zdCBjaGFuZ2Vsb2dUaXRsZSA9IHsgemg6ICfmm7TmlrDml6Xlv5cnLCBlbjogJ0NoYW5nZWxvZycgfTsKIAogLy8gVGhlIHNpbmdsZSBzb3VyY2UgZm9yIHRoZSB3ZWJzaXRlIGFuZCB0aGUgcGFja2FnZWQgdXBkYXRlIG1hbmlmZXN0LgogZXhwb3J0IGNvbnN0IHJlbGVhc2VzOiBSZWxlYXNlW10gPSBbCisgIHsKKyAgICB2ZXJzaW9uOiAnMS44LjEwJywgZGF0ZTogJzIwMjctMDEtMDInLAorICAgIG5vdGVzOiB7CisgICAgICB6aDogWyfmkJzntKLmoYbmlK/mjIEg4oyYWiDmkqTplIDlkowg4oen4oyYWiDph43lgZrmloflrZfnvJbovpHvvJvngrnlh7vmkJzntKLmoYbmiJbmjInlt6blj7PmlrnlkJHplK7ml7bpgIDlh7rnu5PmnpzmtY/op4jmqKHlvI/jgIInLCAn5L+d55WZIE9pbCBTcG90bGlnaHQg55qEIOKMmOKMqyDmuIXnqbrmkJzntKLooYzkuLrvvIzmlofku7bliKDpmaTku43pgJrov4flj7PplK7oj5zljZXjgIInXSwKKyAgICAgIGVuOiBbJ1VuZG8gYW5kIHJlZG8gc2VhcmNoIHRleHQgZWRpdHMgd2l0aCDijJhaIGFuZCDih6fijJhaOyBjbGlja2luZyB0aGUgc2VhcmNoIGVkaXRvciBvciBtb3ZpbmcgbGVmdC9yaWdodCBleGl0cyByZXN1bHQgYnJvd3NpbmcuJywgJ1ByZXNlcnZlIE9pbCBTcG90bGlnaHTigJlzIOKMmERlbGV0ZSBjbGVhci1zZWFyY2ggYmVoYXZpb3I7IGZpbGVzIGNhbiBzdGlsbCBiZSBtb3ZlZCB0byBUcmFzaCB0aHJvdWdoIHRoZSBjb250ZXh0IG1lbnUuJ10sCisgICAgfSwKKyAgfSwKICAgewogICAgIHZlcnNpb246ICcxLjguOScsIGRhdGU6ICcyMDI2LTEyLTI3JywKICAgICBub3RlczogewpkaWZmIC0tZ2l0IGEvc2l0ZS9jb250ZW50L3NlYXJjaC1yZWZlcmVuY2UudHMgYi9zaXRlL2NvbnRlbnQvc2VhcmNoLXJlZmVyZW5jZS50cwppbmRleCA2OGQ3YzExLi5lODc4M2JhIDEwMDY0NAotLS0gYS9zaXRlL2NvbnRlbnQvc2VhcmNoLXJlZmVyZW5jZS50cworKysgYi9zaXRlL2NvbnRlbnQvc2VhcmNoLXJlZmVyZW5jZS50cwpAQCAtNDQsNiArNDQsNyBAQCBleHBvcnQgY29uc3Qga2V5Ym9hcmRSb3dzOiBSZWNvcmQ8TGFuZ3VhZ2UsIFtzdHJpbmcsIHN0cmluZ11bXT4gPSB7CiAgICAgWyLih6fijJhDIiwgIuWkjeWItuaWh+S7tuWQjSJdLAogICAgIFsi4oyY4oyrIiwgIua4heepuuaQnOe0ouahhuOAguaWh+S7tuaIluWJqui0tOadv+adoeebruWPr+S7juWPs+mUruiPnOWNleWIoOmZpOOAgiJdLAogICAgIFsi4oyYSyIsICLmuIXnqbrmkJzntKLmoYblubbnu6fnu63ovpPlhaUiXSwKKyAgICBbIuKMmFogLyDih6fijJhaIiwgIuaSpOmUgCAvIOmHjeWBmuaQnOe0ouaWh+Wtl+e8lui+kSJdLAogICAgIFsi4oyYLyIsICLmn6XnnIvmkJzntKLor63ms5UiXSwKICAgICBbIuKMmOKHpzQgLyDijIPih6fijJg0IiwgIuaIquWbvuW5tue8lui+kSAvIOaIquWbvuWQjuebtOaOpeWkjeWItiJdLAogICBdLApAQCAtNjIsNiArNjMsNyBAQCBleHBvcnQgY29uc3Qga2V5Ym9hcmRSb3dzOiBSZWNvcmQ8TGFuZ3VhZ2UsIFtzdHJpbmcsIHN0cmluZ11bXT4gPSB7CiAgICAgWyLih6fijJhDIiwgIkNvcHkgYSBmaWxlIG5hbWUiXSwKICAgICBbIuKMmOKMqyIsICJDbGVhciB0aGUgc2VhcmNoIGZpZWxkLiBVc2UgdGhlIGNvbnRleHQgbWVudSB0byBkZWxldGUgYSBmaWxlIG9yIGNsaXBib2FyZCBlbnRyeS4iXSwKICAgICBbIuKMmEsiLCAiQ2xlYXIgdGhlIHNlYXJjaCBmaWVsZCBhbmQga2VlcCB0eXBpbmciXSwKKyAgICBbIuKMmFogLyDih6fijJhaIiwgIlVuZG8gLyByZWRvIHNlYXJjaCB0ZXh0IGVkaXRzIl0sCiAgICAgWyLijJgvIiwgIk9wZW4gdGhlIHNlYXJjaCBzeW50YXggcmVmZXJlbmNlIl0sCiAgICAgWyLijJjih6c0IC8g4oyD4oen4oyYNCIsICJDYXB0dXJlIGFuZCBlZGl0IC8gY2FwdHVyZSBhbmQgY29weSJdLAogICBdLAo=' | git apply --index
+          git diff --cached --check
+          export GIT_AUTHOR_NAME='Cloud Sync' GIT_AUTHOR_EMAIL='cloud-sync@users.noreply.github.com' GIT_COMMITTER_NAME='Cloud Sync' GIT_COMMITTER_EMAIL='cloud-sync@users.noreply.github.com'
+          export GIT_AUTHOR_DATE='2027-01-02T10:00:00Z' GIT_COMMITTER_DATE='2027-01-02T10:00:00Z'
+          tree="$(git write-tree)"
+          commit="$(printf '%s\n' 'Merge upstream oil-find and prepare Oil Spotlight 1.8.10' | git commit-tree "$tree" -p "$base" -p "$upstream")"
+          test "$commit" = "$expected"
+          git reset --hard "$base"
+          git checkout --detach "$commit"
+          test "$(git rev-parse HEAD)" = "$expected"
+          test -z "$(git status --porcelain)"
+          printf 'Validated candidate %s\n' "$commit"
+      - name: Verify prior successful run and exact artifact before any write
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/oil-verified-release"
+          mkdir -m 700 "$dir"
+          gh api repos/Sigurd-git/Fast-Spotlight/actions/runs/53281577535 > "$dir/run.json"
+          gh api repos/Sigurd-git/Fast-Spotlight/actions/runs/53281577535/jobs > "$dir/jobs.json"
+          gh api repos/Sigurd-git/Fast-Spotlight/actions/artifacts/18459343296 > "$dir/artifact.json"
+          python3 - "$dir" <<'PY'
+          import json, pathlib, sys
+          d=pathlib.Path(sys.argv[1])
+          r=json.loads((d/'run.json').read_text()); j=json.loads((d/'jobs.json').read_text()); a=json.loads((d/'artifact.json').read_text())
+          assert r['id']==53281577535 and r['run_attempt']==1 and r['status']=='completed' and r['conclusion']=='success'
+          assert r['head_sha']=='5676a0737635d79399fdf9927e76960bf6b7002f'
+          assert r['head_branch']=='automation/oil-spotlight-dry-run-20270102'
+          jobs={x['name']:x for x in j['jobs']}
+          for name in ('build-and-test','signing','package'):
+              assert jobs[name]['status']=='completed' and jobs[name]['conclusion']=='success'
+          assert jobs['build-and-test']['id']==165005316483 and jobs['signing']['id']==165008217720 and jobs['package']['id']==165008241539
+          for name, step in [('build-and-test','Test Swift app'),('build-and-test','Verify encrypted clipboard history across signed upgrades'),('package','Self-sign and verify the app'),('package','Test the public macOS build'),('package','Validate matching signed DMG and update manifest')]:
+              assert any(s['name']==step and s['conclusion']=='success' for s in jobs[name]['steps'])
+          assert a['id']==18459343296 and a['workflow_run']['id']==53281577535 and a['name']=='oil-spotlight-signed-dry-run-1.8.10'
+          assert a['expired'] is False and a['size_in_bytes']==3000980 and a['digest']=='sha256:cc0bf52d1ce712d3275e60ddf2e835251814e99c65b61c76b5316cbb8b85546d'
+          PY
+          gh api repos/Sigurd-git/Fast-Spotlight/actions/artifacts/18459343296/zip > "$dir/artifact.zip"
+          echo "cc0bf52d1ce712d3275e60ddf2e835251814e99c65b61c76b5316cbb8b85546d  $dir/artifact.zip" | sha256sum --check --strict
+          python3 - "$dir" <<'PY'
+          import hashlib, json, pathlib, plistlib, sys, zipfile
+          d=pathlib.Path(sys.argv[1]); names={'candidate-sha.txt','oil-spotlight-1.8.10.dmg','oil-spotlight-update.json'}
+          with zipfile.ZipFile(d/'artifact.zip') as z:
+              files=z.infolist()
+              assert len(files)==3 and {x.filename for x in files}==names
+              assert all(not x.is_dir() and 0<x.file_size<=20_000_000 for x in files)
+              for n in names: (d/n).write_bytes(z.read(n))
+          assert (d/'candidate-sha.txt').read_text().strip()=='5e032de96c693dabd2d8cdab0aebde82c13478dd'
+          m=json.loads((d/'oil-spotlight-update.json').read_bytes())
+          info=plistlib.loads(pathlib.Path('Resources/Info.plist').read_bytes())
+          dmg=d/'oil-spotlight-1.8.10.dmg'
+          assert m['version']=='1.8.10'==info['CFBundleShortVersionString']
+          assert m['build']==30==int(info['CFBundleVersion'])
+          assert info['OilFindUpdateChannel']=='spotlight-fork'
+          assert m['minimumSystemVersion']==info['LSMinimumSystemVersion']
+          assert m['url']=='https://github.com/Sigurd-git/Fast-Spotlight/releases/download/spotlight-v1.8.10/oil-spotlight-1.8.10.dmg'
+          assert m['size']==dmg.stat().st_size
+          assert m['sha256']==hashlib.sha256(dmg.read_bytes()).hexdigest()=='93a114112cf5e2dd85f9e60f6ba0e17022602f677fb9531b8d1e31054aab86fd'
+          assert (d/'oil-spotlight-update.json').stat().st_size<=1048576
+          assert m['notes']['zh'] and m['notes']['en']
+          for lang in ('zh','en'):
+              assert isinstance(m['notes'][lang],list) and all(isinstance(x,str) for x in m['notes'][lang])
+          (d/'notes.md').write_text('\n'.join('- '+x for x in m['notes']['zh'])+'\n\n'+'\n'.join('- '+x for x in m['notes']['en'])+'\n')
+          print('Verified exact candidate, signed DMG digest, and manifest.')
+          PY
+      - name: Fast-forward main and create the immutable release tag
+        run: |
+          set -euo pipefail
+          base='11d94690094964c671cc4b7791e9350ccd37e038'
+          upstream='5db41ede113b34adb6502b411108ce30ab601ce5'
+          expected='5e032de96c693dabd2d8cdab0aebde82c13478dd'
+          tag=spotlight-v1.8.10
+          test "$GITHUB_REPOSITORY" = Sigurd-git/Fast-Spotlight
+          test "$(git rev-parse HEAD)" = "$expected"
+          test "$(git rev-parse HEAD^1)" = "$base"
+          test "$(git rev-parse HEAD^2)" = "$upstream"
+          git merge-base --is-ancestor "$base" "$expected"
+          gh auth setup-git
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$base"
+          test "$(git ls-remote https://github.com/oil-oil/oil-find.git refs/heads/main | cut -f1)" = "$upstream"
+          test -z "$(git ls-remote --refs origin "refs/tags/$tag")"
+          gh api --paginate repos/Sigurd-git/Fast-Spotlight/releases?per_page=100 --jq '.[].tag_name' > "$RUNNER_TEMP/release-tags.txt"
+          if grep -Fxq "$tag" "$RUNNER_TEMP/release-tags.txt"; then exit 1; fi
+          test "$(gh api repos/Sigurd-git/Fast-Spotlight/releases/latest --jq .id)" = 500810686
+          git tag "$tag" "$expected"
+          git push --atomic origin "$expected:refs/heads/main" "refs/tags/$tag:refs/tags/$tag"
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$expected"
+          test "$(git ls-remote --refs origin "refs/tags/$tag" | cut -f1)" = "$expected"
+      - name: Stage the verified artifacts in a draft, verify, then publish
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/oil-verified-release"
+          tag=spotlight-v1.8.10
+          expected='5e032de96c693dabd2d8cdab0aebde82c13478dd'
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$expected"
+          test "$(git ls-remote --refs origin "refs/tags/$tag" | cut -f1)" = "$expected"
+          gh release create "$tag" "$dir/oil-spotlight-1.8.10.dmg" "$dir/oil-spotlight-update.json" --verify-tag --draft --title 'Oil Spotlight 1.8.10' --notes-file "$dir/notes.md"
+          gh api --paginate repos/Sigurd-git/Fast-Spotlight/releases?per_page=100 --jq '.[] | select(.tag_name=="spotlight-v1.8.10")' > "$dir/draft.json"
+          cat > "$dir/verify-release.py" <<'PY'
+          import hashlib, json, pathlib, re, sys
+          d=pathlib.Path(sys.argv[1]); state=sys.argv[2]
+          r=json.loads((d/(state+'.json')).read_text())
+          assert r['tag_name']=='spotlight-v1.8.10' and r['draft']==(state=='draft') and r['prerelease'] is False
+          names={'oil-spotlight-1.8.10.dmg','oil-spotlight-update.json'}
+          assert len(r['assets'])==2 and {a['name'] for a in r['assets']}==names
+          for a in r['assets']:
+              p=d/a['name']
+              assert a['state']=='uploaded' and a['size']==p.stat().st_size
+              assert a['digest']=='sha256:'+hashlib.sha256(p.read_bytes()).hexdigest()
+              prefix='https://github.com/Sigurd-git/Fast-Spotlight/releases/download/'
+              canonical=prefix+'spotlight-v1.8.10/'+a['name']
+              if state=='draft':
+                  assert a['browser_download_url']==canonical or re.fullmatch(re.escape(prefix)+r'untagged-[0-9a-f]+/'+re.escape(a['name']),a['browser_download_url'])
+              else:
+                  assert a['browser_download_url']==canonical
+          if state=='public':
+              draft=json.loads((d/'draft.json').read_text())
+              assert r['id']==draft['id'] and {a['name']:a['id'] for a in r['assets']}=={a['name']:a['id'] for a in draft['assets']}
+          print(state, r['id'], [(a['id'],a['name'],a['size'],a['digest']) for a in r['assets']])
+          PY
+          python3 "$dir/verify-release.py" "$dir" draft
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$expected"
+          test "$(git ls-remote --refs origin "refs/tags/$tag" | cut -f1)" = "$expected"
+          test "$(git ls-remote https://github.com/oil-oil/oil-find.git refs/heads/main | cut -f1)" = 5db41ede113b34adb6502b411108ce30ab601ce5
+          test "$(gh api repos/Sigurd-git/Fast-Spotlight/releases/latest --jq .id)" = 500810686
+          release_id="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["id"])' "$dir/draft.json")"
+          gh api --method PATCH "repos/Sigurd-git/Fast-Spotlight/releases/$release_id" -F draft=false -f make_latest=true > "$dir/public.json"
+          python3 "$dir/verify-release.py" "$dir" public
+          gh api repos/Sigurd-git/Fast-Spotlight/releases/latest > "$dir/public.json"
+          python3 "$dir/verify-release.py" "$dir" public
+          echo 'Verified release 1.8.10 public assets and exact tag.'
